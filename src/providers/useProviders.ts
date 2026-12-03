@@ -1,15 +1,37 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiHelper } from "@churchapps/apphelper";
-import { getAvailableProviders, type ContentFile, type ContentFolder, type ContentItem, type ProviderInfo } from "@churchapps/content-providers";
-import { ContentProviderAuthHelper, FREEPLAY_PROVIDER_IDS, type ContentProviderAuthInterface } from "../helpers";
+import { getAvailableProviders, onProvidersChanged, type ContentFile, type ContentFolder, type ContentItem, type ProviderInfo } from "@churchapps/content-providers";
+import { ContentProviderAuthHelper, CustomProvidersHelper, FREEPLAY_PROVIDER_IDS, type ContentProviderAuthInterface } from "../helpers";
 
 export const LINKED_PROVIDERS_KEY = ["/contentProviderAuths/church", "DoingApi"];
 
 export const isLanProvider = (p: ProviderInfo) => p.id === "freeshow" || p.authTypes.includes("network_discovery");
 
+/** Curated FreePlay providers in order, then newly synced official providers, then the church's custom providers. */
+export const getFreePlayProviders = (): ProviderInfo[] => {
+  const available = getAvailableProviders();
+  const curated = FREEPLAY_PROVIDER_IDS.map((id) => available.find((p) => p.id === id)).filter((p): p is ProviderInfo => !!p);
+  const synced = available.filter((p) => !FREEPLAY_PROVIDER_IDS.includes(p.id) && !CustomProvidersHelper.isCustomProvider(p.id) && p.implemented && !CustomProvidersHelper.isBundledProvider(p.id));
+  const custom = available.filter((p) => !FREEPLAY_PROVIDER_IDS.includes(p.id) && CustomProvidersHelper.isCustomProvider(p.id));
+  return [...curated, ...synced, ...custom];
+};
+
+/** Bumps whenever providers are registered or removed (remote sync, custom providers) or the church's custom list changes. */
+export const useProviderRegistryVersion = () => {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    const offRegistry = onProvidersChanged(bump);
+    const offCustom = CustomProvidersHelper.subscribe(bump);
+    return () => { offRegistry(); offCustom(); };
+  }, []);
+  return version;
+};
+
 export const useProviders = () => {
-  const all = useMemo(() => getAvailableProviders(FREEPLAY_PROVIDER_IDS).sort((a, b) => FREEPLAY_PROVIDER_IDS.indexOf(a.id) - FREEPLAY_PROVIDER_IDS.indexOf(b.id)), []);
+  const version = useProviderRegistryVersion();
+  const all = useMemo(() => getFreePlayProviders(), [version]);
   const linkedQuery = useQuery<ContentProviderAuthInterface[]>({ queryKey: LINKED_PROVIDERS_KEY, queryFn: () => ContentProviderAuthHelper.getLinked(), placeholderData: [] });
   const linked = linkedQuery.data || [];
   const browsable = useMemo(() => all.filter((p) => p.implemented && !isLanProvider(p) && (!p.requiresAuth || linked.some((l) => l.providerId === p.id))), [all, linked]);

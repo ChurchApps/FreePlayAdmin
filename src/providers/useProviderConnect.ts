@@ -138,12 +138,39 @@ export const useProviderConnect = (providers: ProviderInfo[], onLinked: () => vo
     setDeviceFlowData(null);
     try {
       if (provider.authTypes.includes("device_flow")) await startDeviceFlow(provider);
+      else if (provider.authTypes.includes("form_login") && provider.performLogin) setAuthStatus("form_login");
       else if (provider.authTypes.includes("oauth_pkce")) await startPkce(provider);
       else fail(Locale.label("plans.contentProviderAuth.pkceUnsupported"));
     } catch {
       fail(Locale.label("plans.contentProviderAuth.startAuthFailed"));
     }
   }, [providers, onLinked]);
+
+  // form_login providers (usually church custom providers) sign in with an email and password typed here.
+  const submitLogin = useCallback(async (username: string, password: string) => {
+    const provider = authProviderId ? getProvider(authProviderId) : null;
+    if (!provider?.performLogin) return;
+    cancel();
+    const gen = generation.current;
+    const isCancelled = () => gen !== generation.current;
+    setAuthStatus("loading");
+    setAuthError(null);
+    try {
+      const auth = await provider.performLogin(username, password);
+      if (isCancelled()) return;
+      if (!auth) {
+        setAuthError(Locale.label("plans.contentProviderAuth.authFailed"));
+        setAuthStatus("form_login");
+        return;
+      }
+      await ContentProviderAuthHelper.storeAuth(provider.id, auth);
+      if (!isCancelled()) succeed(isCancelled);
+    } catch {
+      if (isCancelled()) return;
+      setAuthError(Locale.label("plans.contentProviderAuth.authFailed"));
+      setAuthStatus("form_login");
+    }
+  }, [authProviderId, cancel, onLinked]);
 
   const close = useCallback(() => {
     cancel();
@@ -157,5 +184,5 @@ export const useProviderConnect = (providers: ProviderInfo[], onLinked: () => vo
 
   const provider = providers.find((p) => p.id === authProviderId) || null;
 
-  return { connect, close, provider, authStatus, deviceFlowData, authError, retry: () => { if (authProviderId) connect(authProviderId); } };
+  return { connect, close, submitLogin, provider, authStatus, deviceFlowData, authError, retry: () => { if (authProviderId) connect(authProviderId); } };
 };

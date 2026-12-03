@@ -1,10 +1,11 @@
 import React, { Suspense } from "react";
 import { Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { Box, CircularProgress } from "@mui/material";
-import { UserHelper } from "@churchapps/apphelper";
+import { ApiHelper, UserHelper } from "@churchapps/apphelper";
 import UserContext from "./UserContext";
 import { Header } from "./components/Header";
 import { PageTitleContext } from "./components/PageTitle";
+import { CustomProvidersHelper } from "./helpers";
 
 const ScreensPage = React.lazy(() => import("./screens/ScreensPage").then((m) => ({ default: m.ScreensPage })));
 const ScreenPage = React.lazy(() => import("./screens/ScreenPage").then((m) => ({ default: m.ScreenPage })));
@@ -54,6 +55,17 @@ export const Authenticated: React.FC = () => {
       navigate("/screens");
     }
   });
+
+  // Register the church's custom content providers (shared with B1Admin through church settings).
+  const churchId = context?.userChurch?.church?.id;
+  React.useEffect(() => {
+    if (!churchId) return;
+    let cancelled = false;
+    ApiHelper.getAnonymous("/settings/public/" + churchId, "MembershipApi")
+      .then((settings: { customContentProviders?: string } | null) => { if (!cancelled) CustomProvidersHelper.applyChurchCustomProviders(churchId, settings?.customContentProviders).catch(() => {}); })
+      .catch(() => { if (!cancelled) CustomProvidersHelper.applyChurchCustomProviders(churchId, null).catch(() => {}); });
+    return () => { cancelled = true; };
+  }, [churchId]);
 
   if (!context || UserHelper.churchChanged) return null;
 
