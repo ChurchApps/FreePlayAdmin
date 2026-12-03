@@ -9,7 +9,7 @@ export interface TargetContext {
   providers: ProviderInfo[];
 }
 
-export const TARGET_COLORS: Record<string, string> = { playlist: "var(--b1-primary)", planType: "#6A1B9A", providerFolder: "#00695C" };
+export const TARGET_COLORS: Record<string, string> = { playlist: "#AD1457", planType: "#6A1B9A", providerFolder: "#00695C" };
 
 export const TARGET_KINDS: Record<string, string> = { playlist: "playlist", planType: "service plan", providerFolder: "provider folder" };
 

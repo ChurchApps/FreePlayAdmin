@@ -4,6 +4,7 @@ import { useCookies } from "react-cookie";
 import { Box } from "@mui/material";
 import { LoginPage } from "@churchapps/apphelper/login";
 import UserContext from "./UserContext";
+import { useThemeMode } from "./ThemeContext";
 
 export const Login: React.FC = () => {
   const [errors] = React.useState<string[]>([]);
@@ -11,6 +12,12 @@ export const Login: React.FC = () => {
   const navigate = useNavigate();
   const context = React.useContext(UserContext);
   const [cookies] = useCookies(["jwt"]);
+  const { setForceLight } = useThemeMode();
+
+  React.useEffect(() => {
+    setForceLight(true);
+    return () => setForceLight(false);
+  }, [setForceLight]);
 
   const search = new URLSearchParams(window.location.search);
   const fromLocation = location.state?.from;
@@ -21,7 +28,7 @@ export const Login: React.FC = () => {
   const auth = search.get("auth") || "";
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}>
+    <Box id="login-page" sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}>
       <Box sx={{ mx: "auto" }}>
         <LoginPage
           auth={auth}
