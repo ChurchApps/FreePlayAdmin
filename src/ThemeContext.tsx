@@ -8,6 +8,8 @@ interface ThemeContextType {
   toggleTheme: () => void;
   themeId: ThemeId;
   brandColor: string;
+  /** Sign-in uses apphelper's always-white login card, so the page (and its select-church dialog) renders light. */
+  setForceLight: (force: boolean) => void;
 }
 
 export const FREEPLAY_BRAND = "#E91E63";
@@ -29,7 +31,9 @@ interface Props {
 }
 
 export const ThemeContextProvider = ({ children }: Props) => {
-  const [mode, setMode] = useState<ThemeMode>(getInitialMode);
+  const [preferred, setMode] = useState<ThemeMode>(getInitialMode);
+  const [forceLight, setForceLight] = useState(false);
+  const mode: ThemeMode = forceLight ? "light" : preferred;
 
   useEffect(() => {
     document.body.classList.toggle("dark-theme", mode === "dark");
@@ -44,7 +48,7 @@ export const ThemeContextProvider = ({ children }: Props) => {
     });
   };
 
-  const value = useMemo<ThemeContextType>(() => ({ mode, toggleTheme, themeId: "custom", brandColor: FREEPLAY_BRAND }), [mode]);
+  const value = useMemo<ThemeContextType>(() => ({ mode, toggleTheme, themeId: "custom", brandColor: FREEPLAY_BRAND, setForceLight }), [mode]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

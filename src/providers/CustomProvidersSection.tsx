@@ -1,11 +1,12 @@
 import React from "react";
 import { Alert, Box, Button, Link, Snackbar, Stack, TextField, Typography } from "@mui/material";
-import { Add as AddIcon, Extension as ExtensionIcon } from "@mui/icons-material";
+import { Add as AddIcon } from "@mui/icons-material";
 import { Permissions, UserHelper } from "@churchapps/apphelper";
 import { getProvider } from "@churchapps/content-providers";
 import { ConfirmDialog, Sheet, StatusBadge, Surface, TextAction, VerbRow } from "../components/ui";
 import { CUSTOM_PROVIDERS_DOCS_URL, CustomProvidersHelper, type CustomContentProviderEntry } from "../helpers";
 import { useProviderRegistryVersion } from "./useProviders";
+import { ProviderLogo } from "./ProviderLogo";
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -72,9 +73,7 @@ export const CustomProvidersSection: React.FC = () => {
     const loadError = CustomProvidersHelper.getLoadError(entry.url);
     return (
       <Stack key={entry.id} direction="row" spacing={2} alignItems="center" sx={{ py: 1.5, "& + &": { borderTop: 1, borderColor: "divider" } }} data-testid={"custom-provider-row-" + entry.id}>
-        <Box sx={{ width: 48, height: 36, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, bgcolor: "var(--b1-neutral-bg)", borderRadius: "var(--b1-radius-control)" }}>
-          <ExtensionIcon sx={{ color: "text.secondary" }} />
-        </Box>
+        <ProviderLogo provider={getProvider(entry.id)} width={48} height={36} fallback />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600 }}>{getProvider(entry.id)?.name || entry.name}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ wordBreak: "break-all" }}>{entry.url}</Typography>

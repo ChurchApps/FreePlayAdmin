@@ -264,6 +264,18 @@ const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+// Mixes `color` toward `toward` in small steps until it reaches `ratio` against `against` (WCAG AA text is 4.5).
+const withContrast = (color: string, against: string, ratio: number, toward: string) => {
+  let out = color;
+  for (let t = 0.04; contrast(out, against) < ratio && t <= 1; t += 0.04) out = mix(color, toward, t);
+  return out;
+};
+
 // Same precedence as B1App's mobile theme: the B1 Mobile light primary, then the website primary.
 export const churchBrandColor = (settings?: { appTheme?: string; primaryColor?: string } | null) => {
   let appPrimary: string | undefined;
@@ -298,6 +310,11 @@ export const customTokens = (brand: string, mode: PaletteMode): B1Tokens => {
       hover: mix(b, "#141a22", 0.8),
       text: "#E6EBF1",
       muted: "#A7B1BD",
+      // Brand-tinted greys; Soft's navy neutrals read as dark blue on these brand-tinted surfaces.
+      neutral: "#D3D9E1",
+      neutralBg: mix(b, "#2a323d", 0.78),
+      disabledBg: mix(b, "#262d37", 0.84),
+      disabledText: withContrast("#A7B1BD", mix(b, "#262d37", 0.84), 4.5, W),
       border: mix(b, "#2a323d", 0.85),
       controlBorder: mix(b, "#6d7785", 0.85),
       focus: mix(b, W, 0.5),
@@ -305,7 +322,7 @@ export const customTokens = (brand: string, mode: PaletteMode): B1Tokens => {
       mark: mix(b, K, 0.15),
       markEmpty: mix(b, "#141a22", 0.82),
       wash: mix(b, "#141a22", 0.72),
-      avatar: b,
+      avatar: withContrast(b, luminance(b) > 0.42 ? "#121820" : W, 4.5, luminance(b) > 0.42 ? W : K),
       onAvatar: luminance(b) > 0.42 ? "#121820" : W,
       chip,
       onChip,
@@ -315,6 +332,8 @@ export const customTokens = (brand: string, mode: PaletteMode): B1Tokens => {
     };
   }
   const onPrimary = luminance(b) > 0.42 ? "#121820" : W;
+  // Bright brands (e.g. FreePlay pink) are darkened just enough for white text on buttons and avatars.
+  const primary = withContrast(b, onPrimary, 4.5, onPrimary === W ? K : W);
   const chip = mix(b, W, 0.87);
   const onChip = mix(b, K, 0.45);
   return {
@@ -325,9 +344,9 @@ export const customTokens = (brand: string, mode: PaletteMode): B1Tokens => {
     header: mix(b, K, 0.58),
     headerHover: mix(b, K, 0.45),
     headerMuted: mix(b, W, 0.75),
-    primary: b,
-    primaryHover: mix(b, K, 0.18),
-    primaryPressed: mix(b, K, 0.3),
+    primary,
+    primaryHover: mix(primary, K, 0.18),
+    primaryPressed: mix(primary, K, 0.3),
     onPrimary,
     selected: mix(b, W, 0.85),
     onSelected: mix(b, K, 0.45),
@@ -336,18 +355,20 @@ export const customTokens = (brand: string, mode: PaletteMode): B1Tokens => {
     muted: mix(b, "#566170", 0.88),
     border: mix(b, "#dfe4ea", 0.9),
     controlBorder: mix(b, "#7b8592", 0.88),
-    focus: b,
+    focus: primary,
+    neutral: mix(b, "#465a71", 0.92),
+    neutralBg: mix(b, "#edf1f6", 0.92),
     disabledBg: mix(b, "#e7ecf2", 0.9),
-    disabledText: mix(b, "#66788d", 0.9),
-    link: mix(b, K, 0.08),
+    disabledText: mix(b, "#4f5d6e", 0.9),
+    link: withContrast(mix(b, K, 0.08), mix(b, W, 0.955), 4.5, K),
     mark: mix(b, W, 0.45),
     markEmpty: mix(b, W, 0.9),
     wash: mix(b, W, 0.9),
-    avatar: b,
+    avatar: primary,
     onAvatar: onPrimary,
     chip,
     onChip,
-    eyebrow: mix(b, K, 0.05),
+    eyebrow: withContrast(mix(b, K, 0.05), W, 4.5, K),
     pillBg: chip,
     pillFg: onChip
   };
@@ -479,6 +500,14 @@ const getBaseThemeOptions = (mode: PaletteMode, themeId: ThemeId, brand: string)
           "@media (min-width: 900px)": { ".MuiPaper-root:has(> #display-box-header), .MuiPaper-root:has(> #input-box-header)": { padding: 24 } },
           "body.dark-theme #banner": { backgroundColor: t.surface, borderBottom: `1px solid ${t.border}` },
           ".google-visualization-tooltip, .google-visualization-tooltip *": { pointerEvents: "none" },
+          // apphelper's login and select-church UI hard-code #3b82f6 links (3.7:1 on white); repoint the text color (not border-color) to the theme link.
+          ":is(#login-page, #select-church-content) :is(a, button, span)[style^=\"color: rgb(59, 130, 246)\"], :is(#login-page, #select-church-content) :is(a, button, span)[style*=\"; color: rgb(59, 130, 246)\"]": { color: `${t.link} !important` },
+          // Church logos are uploaded for a light background; give them one in either mode.
+          "#select-church-content .MuiSvgIcon-root": { color: t.muted },
+          "#select-church-content img": { backgroundColor: "#FFFFFF", borderRadius: 8, padding: 6, boxSizing: "border-box", border: `1px solid ${t.border}` },
+          // apphelper's user menu and church switcher wrap list items in bare <a> tags, which fall back to the browser's #0000EE link blue.
+          "a:has(> .MuiListItemButton-root)": { color: t.text },
+          ".MuiPopover-paper [style*=\"border-top: 1px solid rgb(204, 204, 204)\"]": { borderTopColor: `${t.border} !important` },
           ".rowActions .MuiIconButton-root": { opacity: 0.45, transition: "opacity 0.12s" },
           "tr:hover .rowActions .MuiIconButton-root, .rowActions .MuiIconButton-root:focus-visible": { opacity: 1 },
           "@media (prefers-reduced-motion: reduce)": { ".rowActions .MuiIconButton-root, .MuiButton-root, .MuiTableRow-root": { transition: "none" } },

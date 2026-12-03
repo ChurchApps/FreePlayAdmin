@@ -4,6 +4,7 @@ import { ChevronRight as ChevronIcon, Home as HomeIcon } from "@mui/icons-materi
 import { type ContentFile, type ProviderInfo } from "@churchapps/content-providers";
 import { PillTabs } from "../components/ui";
 import { BrowseGrid } from "./BrowseGrid";
+import { ProviderLogo } from "./ProviderLogo";
 import { type Crumb, useBrowser } from "./useProviders";
 
 interface CrumbProps {
@@ -27,7 +28,7 @@ export const BrowseCrumbs: React.FC<CrumbProps> = ({ providerName, crumbs, onGo 
 
 export const ProviderLabel: React.FC<{ provider: ProviderInfo }> = ({ provider }) => (
   <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-    {provider.logos?.light && <Box component="img" src={provider.logos.light} alt="" sx={{ height: 18, maxWidth: 40, objectFit: "contain" }} />}
+    <ProviderLogo provider={provider} width={44} height={24} padding={3} />
     {provider.name}
   </Box>
 );

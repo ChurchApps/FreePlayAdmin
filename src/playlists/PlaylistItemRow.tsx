@@ -4,6 +4,7 @@ import { Box, InputAdornment, Stack, TextField, Typography } from "@mui/material
 import { DragIndicator as DragIcon, Movie as VideoIcon } from "@mui/icons-material";
 import { type ProviderInfo } from "@churchapps/content-providers";
 import { TextAction } from "../components/ui";
+import { ProviderLogo } from "../providers/ProviderLogo";
 import { DEFAULT_IMAGE_SECONDS, formatDuration, type PlaylistItem } from "../helpers";
 
 const DND_TYPE = "playlistItem";
@@ -62,7 +63,7 @@ export const PlaylistItemRow: React.FC<Props> = ({ item, index, provider, onMove
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 600 }} noWrap>{item.title || "Untitled"}</Typography>
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-          {provider?.logos?.light && <Box component="img" src={provider.logos.light} alt="" sx={{ height: 14, maxWidth: 28, objectFit: "contain" }} />}
+          <ProviderLogo provider={provider} width={34} height={20} padding={2} />
           <Typography variant="body2" color="text.secondary" noWrap>{[provider?.name || item.providerId, pathCaption(item)].filter(Boolean).join(" · ")}</Typography>
         </Stack>
       </Box>

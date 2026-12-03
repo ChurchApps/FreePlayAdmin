@@ -1,9 +1,9 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { Alert, Avatar, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, TextField, Typography } from "@mui/material";
 import { ContentCopy as ContentCopyIcon, Check as CheckIcon } from "@mui/icons-material";
-import { useTheme } from "@mui/material/styles";
 import { Locale } from "@churchapps/apphelper";
 import { AppIconButton } from "../components/ui/AppIconButton";
+import { ProviderLogo } from "./ProviderLogo";
 import { type ProviderInfo, type DeviceAuthorizationResponse } from "@churchapps/content-providers";
 
 export type AuthStatus = "idle" | "loading" | "device_flow" | "pkce_waiting" | "form_login" | "success" | "error";
@@ -29,8 +29,6 @@ export const AuthFlowDialog: React.FC<Props> = ({
   onTryAgain,
   onFormLoginSubmit
 }) => {
-  const theme = useTheme();
-  const isDark = theme.palette.mode === "dark";
   const [copied, setCopied] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -62,9 +60,7 @@ export const AuthFlowDialog: React.FC<Props> = ({
     >
       <DialogTitle>
         <Stack direction="row" alignItems="center" spacing={2}>
-          {provider?.logos && (
-            <Avatar src={isDark ? provider.logos.dark : provider.logos.light} sx={{ width: 32, height: 32 }} />
-          )}
+          <ProviderLogo provider={provider} width={48} height={36} />
           <span>
             {Locale.label("plans.contentProviderAuth.linkAccount") || "Link"} {provider?.name}
           </span>

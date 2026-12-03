@@ -1,11 +1,12 @@
 import React from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { Extension as ExtensionIcon, Lan as LanIcon } from "@mui/icons-material";
+import { Lan as LanIcon } from "@mui/icons-material";
 import { type ProviderInfo } from "@churchapps/content-providers";
 import { PageContainer, PageHeader, Pill, StatusBadge, Surface, TextAction, VerbRow } from "../components/ui";
 import { ContentProviderAuthHelper, CustomProvidersHelper, formatLongDate, type ContentProviderAuthInterface } from "../helpers";
 import { AuthFlowDialog } from "./AuthFlowDialog";
 import { CustomProvidersSection } from "./CustomProvidersSection";
+import { ProviderLogo } from "./ProviderLogo";
 import { ProviderBrowseDialog } from "./ProviderBrowser";
 import { isLanProvider, useProviders } from "./useProviders";
 import { useProviderConnect } from "./useProviderConnect";
@@ -65,11 +66,7 @@ export const ProvidersPage: React.FC = () => {
     const lan = isLanProvider(p);
     return (
       <Stack key={p.id} direction="row" spacing={2} alignItems="center" sx={{ py: 1.5, "& + &": { borderTop: 1, borderColor: "divider" } }} data-testid={"provider-row-" + p.id}>
-        <Box sx={{ width: 48, height: 36, p: "4px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, bgcolor: "var(--b1-neutral-bg)", borderRadius: "var(--b1-radius-control)" }}>
-          {p.logos?.light || p.logos?.dark
-            ? <Box component="img" src={p.logos.light || p.logos.dark} alt="" sx={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
-            : <ExtensionIcon sx={{ color: "text.secondary" }} />}
-        </Box>
+        <ProviderLogo provider={p} width={48} height={36} fallback />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <Typography sx={{ fontWeight: 600 }}>{p.name}</Typography>
