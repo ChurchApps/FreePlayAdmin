@@ -10,6 +10,14 @@ test.describe("Screens", () => {
     await expect(page.getByTestId("pair-screen-button")).toBeVisible();
   });
 
+  test("pair button darkens the bright brand for white text", async ({ page }) => {
+    const pair = page.getByTestId("pair-screen-button");
+    await expect(pair).toBeVisible();
+    await expect(pair).toHaveCSS("color", "rgb(255, 255, 255)");
+    const bg = await pair.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toBe("rgb(233, 30, 99)");
+  });
+
   test("filter chips toggle", async ({ page }) => {
     const all = page.getByRole("button", { name: "All", exact: true });
     const scheduled = page.getByRole("button", { name: "Scheduled", exact: true });

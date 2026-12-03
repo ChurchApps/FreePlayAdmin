@@ -44,6 +44,9 @@ test.describe("Calendar", () => {
 
     await expect(entries.first()).toBeVisible();
     await expect(entries.first()).toContainText(playlistName);
+    // Playlist entries use a fixed dark pink so white text passes contrast in both modes.
+    await expect(entries.first()).toHaveCSS("background-color", "rgb(173, 20, 87)");
+    await expect(entries.first()).toHaveCSS("color", "rgb(255, 255, 255)");
 
     await entries.first().click();
     await expect(sheet).toContainText("Edit schedule");

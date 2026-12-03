@@ -18,4 +18,11 @@ test.describe("Providers", () => {
     await expect(lessons.getByTestId("connect-lessonschurch")).toHaveCount(0);
     await expect(lessons.getByTestId("browse-lessonschurch")).toBeVisible();
   });
+
+  test("provider logos sit on a white tile", async ({ page }) => {
+    const logo = page.getByTestId("provider-row-lessonschurch").locator("img").first();
+    await expect(logo).toBeVisible();
+    const tileBg = await logo.evaluate((img) => getComputedStyle(img.parentElement as HTMLElement).backgroundColor);
+    expect(tileBg).toBe("rgb(255, 255, 255)");
+  });
 });
