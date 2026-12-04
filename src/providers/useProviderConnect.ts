@@ -49,6 +49,7 @@ export const useProviderConnect = (providers: ProviderInfo[], onLinked: () => vo
     const gen = generation.current;
     const isCancelled = () => gen !== generation.current;
     let interval = response.interval || 5;
+    const expiresAt = Date.now() + (response.expires_in || 600) * 1000;
     const poll = async () => {
       if (isCancelled()) return;
       try {
@@ -59,7 +60,9 @@ export const useProviderConnect = (providers: ProviderInfo[], onLinked: () => vo
           if (!isCancelled()) succeed(isCancelled);
           return;
         }
-        if (result && "error" in result && (result.error === "authorization_pending" || result.error === "slow_down")) {
+        // network_error is retried: some servers (Keycloak) omit CORS headers on pending responses, so the browser can't read them.
+        if (result && "error" in result && (result.error === "authorization_pending" || result.error === "slow_down" || result.error === "network_error")) {
+          if (Date.now() >= expiresAt) return fail(Locale.label("plans.contentProviderAuth.authExpired"));
           if (result.error === "slow_down") interval += 5;
           timer.current = setTimeout(poll, interval * 1000);
           return;
