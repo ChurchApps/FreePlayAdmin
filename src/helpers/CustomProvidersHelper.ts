@@ -1,7 +1,6 @@
 import { ApiHelper } from "@churchapps/apphelper";
 import { type GenericSettingInterface } from "@churchapps/helpers";
 import {
-  DEFAULT_MANIFEST_INDEX_URL,
   fetchProviderConfig,
   getAllProviders,
   getProvider,
@@ -128,7 +127,8 @@ export class CustomProvidersHelper {
     if (officialSyncStarted) return;
     officialSyncStarted = true;
     hydrateCachedProviders().catch(() => {});
-    syncProviders({ indexUrl: DEFAULT_MANIFEST_INDEX_URL, timeoutMs: 8000 }).catch(() => {});
+    // Same-origin copy of the package's manifests (copied to public/providers/v1 on install), so no CORS is needed.
+    syncProviders({ indexUrl: `${window.location.origin}/providers/v1/index.json`, timeoutMs: 8000 }).catch(() => {});
   }
 
   /** Registers the church's saved custom providers: cached manifests first, then a fresh fetch of each. */

@@ -1,6 +1,7 @@
 /build
 /dist
 /public/apphelper
+/public/providers
 node_modules/
 .yarn/*
 !.yarn/patches

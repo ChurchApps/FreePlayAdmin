@@ -54,7 +54,7 @@
     "test:report": "playwright show-report",
     "lint": "eslint --fix src/",
     "lint:check": "eslint src/",
-    "postinstall": "copyfiles -a -f \"node_modules/@churchapps/apphelper/dist/public/locales/**\" public/apphelper/locales && copyfiles -a -f \"node_modules/@churchapps/apphelper/dist/public/css/**\" public/apphelper/css",
+    "postinstall": "copyfiles -a -f \"node_modules/@churchapps/apphelper/dist/public/locales/**\" public/apphelper/locales && copyfiles -a -f \"node_modules/@churchapps/apphelper/dist/public/css/**\" public/apphelper/css && node -e \"require('fs').cpSync('node_modules/@churchapps/content-providers/dist/manifests','public/providers/v1',{recursive:true})\"",
     "predeploy-prod": "REACT_APP_STAGE=prod yarn postinstall && REACT_APP_STAGE=prod yarn build",
     "exec-deploy-prod": "aws s3 sync dist/ s3://freeplay-admin-web --delete",
     "postdeploy-prod": "aws cloudfront create-invalidation --distribution-id E1PBQFTMM0CWS --paths \"/*\"",
