@@ -20,6 +20,8 @@ test.describe("Playlists", () => {
       if (await fileCards.count()) break;
       await folderCards.first().click();
     }
+    // Provider thumbnails are letterboxed (contain), never cropped (cover).
+    await expect(page.locator('[data-testid="browse-file-card"] img, [data-testid="browse-folder-card"] img').first()).toHaveCSS("object-fit", "contain");
     await fileCards.first().click();
     const items = page.getByTestId("playlist-item");
     await expect(items).toHaveCount(1);
@@ -27,6 +29,9 @@ test.describe("Playlists", () => {
     await page.getByTestId("add-all").click();
     await expect.poll(() => items.count()).toBeGreaterThan(1);
     await expect(page.getByTestId("add-all")).toBeDisabled();
+    await expect(items.locator("img").first()).toHaveCSS("object-fit", "contain");
+    const stackedPreview = page.getByTestId("playlist-name").locator("xpath=../preceding-sibling::div[@aria-hidden='true'][1]");
+    await expect(stackedPreview.locator("img").first()).toHaveCSS("object-fit", "contain");
     const added = await items.count();
 
     await page.getByTestId("save-playlist").click();
