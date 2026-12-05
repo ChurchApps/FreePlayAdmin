@@ -58,7 +58,7 @@ export const PlaylistItemRow: React.FC<Props> = ({ item, index, provider, onMove
     <Stack ref={ref} direction="row" spacing={1.5} alignItems="center" sx={{ py: 1, opacity: isDragging ? 0.4 : 1, "& + &": { borderTop: 1, borderColor: "divider" } }} data-testid="playlist-item">
       <Box component="span" ref={handleRef} sx={{ cursor: "grab", color: "text.secondary", display: "flex" }} aria-label="Drag to reorder"><DragIcon /></Box>
       <Box sx={{ width: 80, height: 45, flexShrink: 0, borderRadius: "4px", overflow: "hidden", bgcolor: "var(--b1-wash)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        {item.thumbnail ? <Box component="img" src={item.thumbnail} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : !isImage && <VideoIcon sx={{ color: "text.secondary" }} />}
+        {item.thumbnail ? <Box component="img" src={item.thumbnail} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} /> : !isImage && <VideoIcon sx={{ color: "text.secondary" }} />}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 600 }} noWrap>{item.title || "Untitled"}</Typography>
