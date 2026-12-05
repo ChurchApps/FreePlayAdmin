@@ -136,7 +136,7 @@ export const PlaylistPage: React.FC = () => {
       <Box sx={{ position: "relative", width: 160, height: 90 + 12 }} aria-hidden>
         {[2, 1, 0].map((layer) => (
           <Box key={layer} sx={{ position: "absolute", left: layer * 8, top: (2 - layer) * 6, width: 144, height: 81, borderRadius: "6px", border: 1, borderColor: "divider", overflow: "hidden", bgcolor: layer === 0 ? "var(--b1-chip)" : "var(--b1-wash)" }}>
-            {thumbs[layer] && <Box component="img" src={thumbs[layer].thumbnail} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+            {thumbs[layer] && <Box component="img" src={thumbs[layer].thumbnail} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
           </Box>
         ))}
       </Box>

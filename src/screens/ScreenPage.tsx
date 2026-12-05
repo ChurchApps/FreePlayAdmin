@@ -128,7 +128,7 @@ export const ScreenPage: React.FC = () => {
             <RecordHeading label="Now and next"><TextAction small component={RouterLink} to={"/calendar?group=" + groupId}>Open calendar</TextAction></RecordHeading>
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
               <Box sx={{ width: 160, height: 90, borderRadius: "var(--b1-radius-control)", bgcolor: "var(--b1-wash)", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }} data-testid="now-playing-thumb">
-                {nowThumb ? <Box component="img" src={nowThumb} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <TvIcon sx={{ fontSize: 40, color: "text.secondary" }} />}
+                {nowThumb ? <Box component="img" src={nowThumb} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <TvIcon sx={{ fontSize: 40, color: "text.secondary" }} />}
               </Box>
               <Box>
                 <Typography sx={{ fontWeight: 600 }}>{nowPlayingTitle(screen) || nowLabel}</Typography>
