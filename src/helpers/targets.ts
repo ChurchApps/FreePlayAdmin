@@ -1,6 +1,7 @@
 import { type GroupInterface } from "@churchapps/helpers";
 import { type ProviderInfo } from "@churchapps/content-providers";
 import { type PlanTypeInterface, type Playlist, type ScheduleEntry } from "./interfaces";
+import { planTypeLabel } from "./useData";
 
 export interface TargetContext {
   playlists: Playlist[];
@@ -22,7 +23,7 @@ export const folderLabel = (providers: ProviderInfo[], providerId?: string | nul
 export const describeTarget = (entry: ScheduleEntry, ctx: TargetContext) => {
   if (entry.targetType === "planType") {
     const pt = ctx.planTypes.find((p) => p.id === entry.targetId);
-    return `${pt?.name || "Service plan"} — current plan`;
+    return `${pt ? planTypeLabel(pt, ctx.ministries) : "Service plan"} (current plan)`;
   }
   if (entry.targetType === "providerFolder") return folderLabel(ctx.providers, entry.providerId, entry.providerPath);
   return ctx.playlists.find((p) => p.id === entry.targetId)?.name || "Playlist";

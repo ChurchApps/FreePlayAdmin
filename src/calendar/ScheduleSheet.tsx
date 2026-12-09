@@ -114,7 +114,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
     if (form.target === FOLDER && !form.providerPath) return "Choose a provider folder.";
     if (!form.oneTime && form.days.length === 0) return "Pick at least one day, or switch to One time.";
     if (!form.startTime || !form.endTime) return "Enter a start and end time.";
-    if (form.endTime === form.startTime) return "The end time must be after the start time.";
+    if (form.endTime === form.startTime) return "End time can't be the same as start time.";
     if (!form.oneTime && form.endsOn && (!form.until || form.until < form.starts)) return "The end date must be after the start date.";
     return "";
   };
@@ -188,7 +188,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
                   <ListSubheader>Provider folder</ListSubheader>
                   <MenuItem value={FOLDER} onClick={() => { if (form.target === FOLDER) setBrowsing(true); }}>Provider folder…</MenuItem>
                 </Select>
-                <FormHelperText>Playlists · Service plans · Provider folder… A service plan pulls whatever is current in B1 Admin each week.</FormHelperText>
+                <FormHelperText>Choose a playlist, a B1 Admin service plan (always pulls the current week's plan), or a provider folder.</FormHelperText>
               </FormControl>
               {folderChip && (
                 <Stack direction="row" spacing={1} alignItems="center">
@@ -197,14 +197,14 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
                 </Stack>
               )}
               <Box>
-                <FormLabel sx={{ display: "block", mb: 1, fontWeight: 500 }}>Repeats</FormLabel>
+                <FormLabel sx={{ display: "block", mb: 1, fontWeight: 500 }}>Frequency</FormLabel>
                 <Stack direction="row" spacing={2} alignItems="center" useFlexGap flexWrap="wrap">
                   {!form.oneTime && (
                     <ToggleButtonGroup size="small" value={form.days} onChange={(_, v: number[]) => set("days", v)} aria-label="Days of the week" data-testid="schedule-days">
                       {DAY_LETTERS.map((l, i) => <ToggleButton key={i} value={i} aria-label={DAY_NAMES[i]} sx={{ width: 40 }} data-testid={"day-" + i}>{l}</ToggleButton>)}
                     </ToggleButtonGroup>
                   )}
-                  <FormControlLabel control={<Switch checked={form.oneTime} onChange={(e) => set("oneTime", e.target.checked)} data-testid="schedule-one-time" />} label="One time" />
+                  <FormControlLabel control={<Switch checked={form.oneTime} onChange={(e) => set("oneTime", e.target.checked)} data-testid="schedule-one-time" />} label="One time only" />
                 </Stack>
               </Box>
               {form.oneTime && <TextField fullWidth margin="none" type="date" label="Date" value={form.date} onChange={(e) => set("date", e.target.value)} />}
@@ -212,8 +212,11 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
                 <TextField fullWidth margin="none" type="time" label="Start" value={form.startTime} onChange={(e) => set("startTime", e.target.value)} slotProps={{ htmlInput: { step: 300, "data-testid": "schedule-start" } }} />
                 <TextField fullWidth margin="none" type="time" label="End" value={form.endTime} onChange={(e) => set("endTime", e.target.value)} slotProps={{ htmlInput: { step: 300, "data-testid": "schedule-end" } }} />
               </Stack>
+              {form.startTime && form.endTime && form.endTime < form.startTime && (
+                <Typography variant="caption" color="text.secondary">Runs past midnight into the next day.</Typography>
+              )}
               <FormControl margin="none">
-                <FormLabel sx={{ fontWeight: 500 }}>If it finishes early</FormLabel>
+                <FormLabel sx={{ fontWeight: 500 }}>Playback behavior</FormLabel>
                 <RadioGroup value={form.endBehavior} onChange={(e) => set("endBehavior", e.target.value as EndBehavior)}>
                   <FormControlLabel value="loop" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Loop until the end time", "Signage loops, announcements, countdowns")} />
                   <FormControlLabel value="teacherPaced" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Teacher paced", "Slides wait for the teacher's remote. The lesson stays up past the end time until the last slide.")} />

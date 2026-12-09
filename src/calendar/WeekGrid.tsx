@@ -23,7 +23,7 @@ export const hatchSx = { backgroundImage: "repeating-linear-gradient(135deg, var
 const slotLabel = (slot: number) => {
   const minutes = START_HOUR * 60 + slot * 30;
   const h = Math.floor(minutes / 60);
-  return `${h % 12 || 12}:${(minutes % 60).toString().padStart(2, "0")}${slot === 0 ? (h < 12 ? " AM" : " PM") : ""}`;
+  return `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
 };
 
 export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDefaultLoop, describe, onSelect, onEmptyClick }) => {

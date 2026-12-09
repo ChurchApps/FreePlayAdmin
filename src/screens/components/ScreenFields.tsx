@@ -46,7 +46,7 @@ export const ModeField: React.FC<ModeProps> = ({ value, onChange, groupName }) =
     <FormLabel sx={{ mb: 0.5, fontWeight: 500 }}>Mode</FormLabel>
     <RadioGroup value={value} onChange={(e) => onChange(e.target.value as ScreenMode)}>
       <FormControlLabel value="scheduled" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Scheduled", `Plays by the ${groupName || "group"} calendar on its own. Nobody has to press Start.`)} />
-      <FormControlLabel value="manual" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Manual", "Someone picks content with the remote (classroom mode or Today's Plan).")} />
+      <FormControlLabel value="manual" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Manual", "Someone browses and plays content with the TV remote instead of following a calendar.")} />
     </RadioGroup>
   </FormControl>
 );

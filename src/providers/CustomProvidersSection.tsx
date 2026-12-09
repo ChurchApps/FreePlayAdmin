@@ -81,7 +81,7 @@ export const CustomProvidersSection: React.FC = () => {
         </Box>
         {canManage && (
           <VerbRow plain sx={{ flexShrink: 0, alignItems: "center" }}>
-            <TextAction small disabled={busyId === entry.id} onClick={() => handleRefresh(entry)} data-testid={"refresh-custom-provider-" + entry.id}>Reload</TextAction>
+            <TextAction small disabled={busyId === entry.id} onClick={() => handleRefresh(entry)} data-testid={"refresh-custom-provider-" + entry.id}>Refresh</TextAction>
             <TextAction small disabled={busyId === entry.id} onClick={() => setRemoving(entry)} data-testid={"remove-custom-provider-" + entry.id}>Remove</TextAction>
           </VerbRow>
         )}
@@ -94,7 +94,7 @@ export const CustomProvidersSection: React.FC = () => {
       <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ mb: 1 }}>
         <Box>
           <Typography variant="h2">Custom</Typography>
-          <Typography variant="body2" color="text.secondary">Your church's own provider files · also shown in B1Admin</Typography>
+          <Typography variant="body2" color="text.secondary">Your church's own content providers · also available in B1 Admin</Typography>
         </Box>
         {canManage && <Button variant="outlined" size="small" startIcon={<AddIcon />} onClick={openAdd} data-testid="add-custom-provider-button">Add custom provider</Button>}
       </Stack>
