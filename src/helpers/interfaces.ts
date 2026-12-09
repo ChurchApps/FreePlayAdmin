@@ -60,6 +60,8 @@ export interface ScreenStatus {
   freeBytes?: number;
   usedBytes?: number;
   nowPlaying?: NowPlaying | string;
+  idle?: boolean;
+  syncRequestedAt?: string;
   appVersion?: string;
   recent?: Array<string | { date?: Date | string; message?: string }>;
 }

@@ -1,7 +1,8 @@
 import React from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { Box, Button, Menu, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
-import { Edit as EditIcon, ExpandMore as ExpandIcon, PlayArrow as PlayIcon, Tv as TvIcon } from "@mui/icons-material";
+import { Box, Button, Menu, MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Edit as EditIcon, ExpandMore as ExpandIcon, PlayArrow as PlayIcon, Sync as SyncIcon, Tv as TvIcon } from "@mui/icons-material";
+import { ApiHelper } from "@churchapps/apphelper";
 import { ConfirmDialog, PageContainer, Pill, RecordHeading, RecordLayout, StatusBadge, TextAction, tableScrollSx } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
 import {
@@ -47,6 +48,8 @@ export const ScreenPage: React.FC = () => {
   const [editing, setEditing] = React.useState(false);
   const [menuAnchor, setMenuAnchor] = React.useState<HTMLElement | null>(null);
   const [confirmUnpair, setConfirmUnpair] = React.useState(false);
+  const [syncing, setSyncing] = React.useState(false);
+  const [toast, setToast] = React.useState("");
 
   const tz = useChurchTimeZone();
   const ctx = { playlists, planTypes, ministries, providers };
@@ -82,6 +85,20 @@ export const ScreenPage: React.FC = () => {
     navigate("/screens");
   };
 
+  const handleSync = async () => {
+    if (!screen.id || syncing) return;
+    setSyncing(true);
+    try {
+      await ApiHelper.post("/screens/sync", { screenId: screen.id }, "DoingApi");
+      await invalidate(keys.screens);
+      setToast("Sync requested — this screen will check for new content within 5 minutes.");
+    } catch {
+      setToast("Couldn't request a sync. Please try again.");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
 
   const nowLabel = timeline.active ? describeTarget(timeline.active.entry, ctx) : defaultLoop?.name || "Nothing (screen is dark)";
   const nowDetail = timeline.active
@@ -104,6 +121,7 @@ export const ScreenPage: React.FC = () => {
       <Box>{statusLine(screen)}</Box>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ pt: 1 }}>
         {isScheduled(screen) && <Button variant="contained" startIcon={<PlayIcon />} component={RouterLink} to={"/present/screen/" + screen.deviceId} data-testid="present-screen">Present in browser</Button>}
+        {isScheduled(screen) && <Button variant="outlined" startIcon={<SyncIcon />} onClick={handleSync} disabled={syncing} data-testid="sync-screen">{syncing ? "Requesting…" : "Sync now"}</Button>}
         <Button variant="outlined" startIcon={<EditIcon />} onClick={() => setEditing(true)} data-testid="edit-screen">Edit</Button>
         <Button variant="outlined" endIcon={<ExpandIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)} data-testid="screen-more">More</Button>
       </Stack>
@@ -211,6 +229,7 @@ export const ScreenPage: React.FC = () => {
       </RecordLayout>
       <ScreenEditSheet screen={editing ? screen : null} groups={groups} onClose={() => setEditing(false)} />
       <ConfirmDialog open={confirmUnpair} destructive title={`Unpair ${screen.label || "this screen"}?`} message="The TV goes back to its pairing code. Pair it again to bring it back." confirmLabel="Unpair" onConfirm={handleUnpair} onCancel={() => setConfirmUnpair(false)} />
+      <Snackbar open={!!toast} autoHideDuration={4000} onClose={() => setToast("")} message={toast} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} />
     </PageContainer>
   );
 };
