@@ -1,14 +1,13 @@
 import React from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
 import { Add as AddIcon, GridView as GridIcon, TableRowsOutlined as TableIcon } from "@mui/icons-material";
 import { UserHelper } from "@churchapps/apphelper";
-import { CountChip, EmptyState, FilterChip, HeaderPrimaryButton, HeaderTextButton, PageContainer, PageHeader, ResultsBar, SearchField, Surface, ViewToggle } from "../components/ui";
+import { CountChip, EmptyState, FilterChip, HeaderPrimaryButton, PageContainer, PageHeader, ResultsBar, SearchField, Surface, ViewToggle } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
-import { isOnline, isReadyForSunday, isScheduled, needsAttention, nowPlayingTitle, usePlaylists, useScheduleEntries, useScreenGroups, useScreens, type Screen, type ScreenGroup } from "../helpers";
+import { isOnline, isReadyForSunday, isScheduled, needsAttention, nowPlayingTitle, usePlaylists, useScheduleEntries, useScreenGroups, useScreens, type Screen } from "../helpers";
 import { useProviders } from "../providers/useProviders";
 import { GetStarted, type GetStartedStep } from "./components/GetStarted";
-import { GroupsView } from "./components/GroupsView";
 import { PairScreenForm } from "./components/PairScreenForm";
 import { ScreenEditSheet, screenGroupId } from "./components/ScreenEditSheet";
 import { ScreenTable } from "./components/ScreenTable";
@@ -19,8 +18,7 @@ const VIEW_KEY = "freeplay.screens.view";
 
 export const ScreensPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const groupsView = searchParams.get("view") === "groups";
-  usePageTitle(groupsView ? "Groups" : "");
+  usePageTitle("");
 
   const screens = useScreens().data || [];
   const groups = useScreenGroups().data || [];
@@ -32,8 +30,8 @@ export const ScreensPage: React.FC = () => {
   const [filter, setFilter] = React.useState<Filter>("all");
   const [pairing, setPairing] = React.useState(searchParams.get("pair") === "1");
   const [pairCode, setPairCode] = React.useState(searchParams.get("code") || "");
+  const [pairCalendar, setPairCalendar] = React.useState(searchParams.get("calendar") || "");
   const [editing, setEditing] = React.useState<Screen | null>(null);
-  const [editingGroup, setEditingGroup] = React.useState<ScreenGroup | null>(null);
   const [view, setView] = React.useState<"table" | "grid">(() => {
     try { return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "table"; } catch { return "table"; }
   });
@@ -47,24 +45,21 @@ export const ScreensPage: React.FC = () => {
     if (searchParams.get("pair") === "1") {
       openPair();
       if (searchParams.get("code")) setPairCode(searchParams.get("code") || "");
+      if (searchParams.get("calendar")) setPairCalendar(searchParams.get("calendar") || "");
       const next = new URLSearchParams(searchParams);
       next.delete("pair");
       next.delete("code");
+      next.delete("calendar");
       setSearchParams(next, { replace: true });
     }
   }, [searchParams]);
-
-  const editGroup = React.useCallback((group: ScreenGroup) => {
-    setEditingGroup(group);
-    setTimeout(() => document.getElementById("groupForm")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
-  }, []);
 
   const changeView = (next: "table" | "grid") => {
     setView(next);
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* storage unavailable */ }
   };
 
-  const groupName = React.useCallback((s: Screen) => s.screenGroupName || groups.find((g) => g.id === screenGroupId(s))?.name || "—", [groups]);
+  const groupName = React.useCallback((s: Screen) => (isScheduled(s) ? s.screenGroupName || groups.find((g) => g.id === screenGroupId(s))?.name || "—" : "—"), [groups]);
 
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -73,7 +68,7 @@ export const ScreensPage: React.FC = () => {
       if (filter === "scheduled") return isScheduled(s);
       if (filter === "manual") return !isScheduled(s);
       if (filter === "attention") return needsAttention(s);
-      if (filter !== "all") return screenGroupId(s) === filter;
+      if (filter !== "all") return isScheduled(s) && screenGroupId(s) === filter;
       return true;
     });
   }, [screens, search, filter, groupName]);
@@ -81,7 +76,7 @@ export const ScreensPage: React.FC = () => {
   const scheduled = screens.filter(isScheduled);
   const churchName = UserHelper.currentUserChurch?.church?.name;
   const groupCount = groups.length;
-  const subtitle = [`${screens.length} screen${screens.length === 1 ? "" : "s"} in ${groupCount} group${groupCount === 1 ? "" : "s"}`, churchName].filter(Boolean).join(" · ");
+  const subtitle = [`${screens.length} screen${screens.length === 1 ? "" : "s"} · ${groupCount} calendar${groupCount === 1 ? "" : "s"}`, churchName].filter(Boolean).join(" · ");
 
   const groupWithoutLoop = groups.find((g) => !g.defaultPlaylistId);
   const calendarDone = entries.length > 0 || (groups.length > 0 && !groupWithoutLoop);
@@ -99,17 +94,14 @@ export const ScreensPage: React.FC = () => {
       title: "Put it on the calendar",
       done: calendarDone,
       detail: entries.length > 0
-        ? `${entries.length} schedule${entries.length === 1 ? "" : "s"} set${groupWithoutLoop ? ` · ${groupWithoutLoop.name} has no default loop` : ""}`
-        : groupWithoutLoop ? `${groupWithoutLoop.name} has no default loop yet` : "Choose what plays when",
-      verb: { label: "Open calendar", to: "/calendar" }
+        ? `${entries.length} event${entries.length === 1 ? "" : "s"} scheduled${groupWithoutLoop ? ` · ${groupWithoutLoop.name} has no default loop` : ""}`
+        : groupWithoutLoop ? `${groupWithoutLoop.name} has no default loop yet` : "Add a calendar and choose what plays when",
+      verb: { label: "Open calendars", to: groups.length ? "/calendars" : "/calendars?new=1" }
     },
-    { title: "Pair a screen", done: screens.length > 0, detail: "Enter the code shown on the TV", verb: { label: "Pair screen", onClick: openPair } }
+    { title: "Pair a screen", done: screens.length > 0, detail: "Enter the code shown on the TV and pick its calendar", verb: { label: "Pair screen", onClick: openPair } }
   ];
 
-  const setGroupsView = (on: boolean) => {
-    setEditingGroup(null);
-    setSearchParams(on ? { view: "groups" } : {}, { replace: false });
-  };
+  if (searchParams.get("view") === "groups") return <Navigate to="/calendars" replace />;
 
   const filterOptions: { value: Filter; label: string }[] = [
     { value: "all", label: "All" },
@@ -122,45 +114,38 @@ export const ScreensPage: React.FC = () => {
   return (
     <>
       <PageHeader
-        title={groupsView ? "Screen groups" : "Screens"}
-        subtitle={groupsView ? "Screens in a group share one calendar and default loop" : subtitle}
-        statistics={groupsView ? undefined : [
+        title="Screens"
+        subtitle={subtitle}
+        statistics={[
           { value: screens.filter(isOnline).length, label: "Online now" },
           { value: `${scheduled.filter(isReadyForSunday).length} of ${scheduled.length}`, label: "Ready for Sunday" },
           { value: screens.filter(needsAttention).length, label: "Needs attention" }
         ]}>
-        <HeaderTextButton onClick={() => setGroupsView(!groupsView)} data-testid="groups-toggle">{groupsView ? "Screens" : "Groups"}</HeaderTextButton>
-        {groupsView
-          ? <HeaderPrimaryButton startIcon={<AddIcon />} onClick={() => editGroup({})} data-testid="add-group-button">Add group</HeaderPrimaryButton>
-          : <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openPair} data-testid="pair-screen-button">Pair screen</HeaderPrimaryButton>}
+        <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openPair} data-testid="pair-screen-button">Pair screen</HeaderPrimaryButton>
       </PageHeader>
       <PageContainer>
         <Surface>
-          {groupsView ? (
-            <GroupsView groups={groups} screens={screens} playlists={playlists} editing={editingGroup} onEdit={editGroup} onDone={() => setEditingGroup(null)} />
-          ) : (
-            <Stack spacing={3}>
-              <GetStarted steps={steps} />
-              <SearchField value={search} onChange={setSearch} placeholder="Search screens" data-testid="screens-search" />
-              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                {filterOptions.map((o) => <FilterChip key={o.value} selected={filter === o.value} onClick={() => setFilter(o.value)}>{o.label}</FilterChip>)}
-              </Stack>
-              <Box>
-                <ResultsBar end={<ViewToggle value={view} onChange={changeView} options={[{ value: "table", label: "Table", icon: <TableIcon /> }, { value: "grid", label: "Grid", icon: <GridIcon /> }]} />}>
-                  <CountChip count={filtered.length} />
-                  <Typography variant="body2" color="text.secondary">{filtered.length === 1 ? "screen" : "screens"}</Typography>
-                </ResultsBar>
-                {filtered.length === 0
-                  ? <Box sx={{ pt: 2 }}><EmptyState variant="plain" title={screens.length ? "No screens match." : "No screens yet."} description={screens.length ? undefined : "Open FreePlay on a TV, choose Settings → Pair to a calendar, then pair it here."} /></Box>
-                  : <ScreenTable screens={filtered} groupName={groupName} onEdit={setEditing} view={view} />}
-              </Box>
-              {pairing && (
-                <Box sx={{ borderTop: 1, borderColor: "divider", pt: 3 }}>
-                  <PairScreenForm groups={groups} initialCode={pairCode} onDone={() => setPairing(false)} />
-                </Box>
-              )}
+          <Stack spacing={3}>
+            <GetStarted steps={steps} />
+            <SearchField value={search} onChange={setSearch} placeholder="Search screens" data-testid="screens-search" />
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+              {filterOptions.map((o) => <FilterChip key={o.value} selected={filter === o.value} onClick={() => setFilter(o.value)}>{o.label}</FilterChip>)}
             </Stack>
-          )}
+            <Box>
+              <ResultsBar end={<ViewToggle value={view} onChange={changeView} options={[{ value: "table", label: "Table", icon: <TableIcon /> }, { value: "grid", label: "Grid", icon: <GridIcon /> }]} />}>
+                <CountChip count={filtered.length} />
+                <Typography variant="body2" color="text.secondary">{filtered.length === 1 ? "screen" : "screens"}</Typography>
+              </ResultsBar>
+              {filtered.length === 0
+                ? <Box sx={{ pt: 2 }}><EmptyState variant="plain" title={screens.length ? "No screens match." : "No screens yet."} description={screens.length ? undefined : "Open FreePlay on a TV, choose Settings → Pair to a calendar, then pair it here."} /></Box>
+                : <ScreenTable screens={filtered} groupName={groupName} onEdit={setEditing} view={view} />}
+            </Box>
+            {pairing && (
+              <Box sx={{ borderTop: 1, borderColor: "divider", pt: 3 }}>
+                <PairScreenForm groups={groups} initialCode={pairCode} initialCalendarId={pairCalendar} onDone={() => setPairing(false)} />
+              </Box>
+            )}
+          </Stack>
         </Surface>
       </PageContainer>
       <ScreenEditSheet screen={editing} groups={groups} onClose={() => setEditing(null)} />

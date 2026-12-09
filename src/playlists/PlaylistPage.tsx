@@ -150,7 +150,7 @@ export const PlaylistPage: React.FC = () => {
         </Stack>
       )}
       <Typography variant="body2" color="text.secondary">
-        {[usage.schedules ? `Used by ${usage.schedules} schedule${usage.schedules === 1 ? "" : "s"}` : "Not on a schedule yet", playlist.updatedAt && "last saved " + formatLongDate(playlist.updatedAt)].filter(Boolean).join(" · ")}
+        {[usage.schedules ? `Used by ${usage.schedules} calendar event${usage.schedules === 1 ? "" : "s"}` : "Not on a calendar yet", playlist.updatedAt && "last saved " + formatLongDate(playlist.updatedAt)].filter(Boolean).join(" · ")}
       </Typography>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ pt: 1 }}>
         <Button variant="contained" startIcon={<PlayIcon />} component={RouterLink} to={"/present/playlist/" + id} disabled={!items.length} data-testid="present-playlist">Present</Button>
@@ -176,9 +176,9 @@ export const PlaylistPage: React.FC = () => {
       <RecordLayout identity={identity}>
         <Box component="section" data-testid="playlist-editor">
           <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.paper", pb: 2, mb: 3, borderBottom: 1, borderColor: "divider" }}>
-            <Typography sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }} data-testid="playlist-summary">{`Items · ${items.length} · ${formatDuration(total)}`}</Typography>
+            <Typography sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }} data-testid="playlist-summary">{dirty ? "Unsaved changes" : `Items · ${items.length} · ${formatDuration(total)}`}</Typography>
             <Stack direction="row" spacing={1.5}>
-              <Button variant="outlined" disabled={saving} onClick={() => navigate("/playlists")}>Cancel</Button>
+              <Button variant="outlined" disabled={saving || !dirty} onClick={() => { setItems(playlist.items || []); setDirty(false); }} data-testid="discard-playlist">Discard changes</Button>
               <Button variant="contained" disabled={saving || !dirty} onClick={() => save().catch(() => {})} data-testid="save-playlist">{saving ? "Saving…" : "Save"}</Button>
             </Stack>
           </Stack>
@@ -253,8 +253,8 @@ export const PlaylistPage: React.FC = () => {
         destructive
         title={`Delete ${name || "this playlist"}?`}
         message={usage.loops.length > 0
-          ? `This playlist is the default loop for ${usage.loops.map((g) => g.name).join(", ")}. Those screens will go dark between scheduled items, and schedules that play it will also lose this playlist.`
-          : "Schedules that play it will fall back to the default loop."}
+          ? `This playlist is the default loop for ${usage.loops.map((g) => g.name).join(", ")}. Their screens will go dark between events, and calendar events that play it will lose this playlist.`
+          : usage.schedules ? "Calendar events that play it will show the default loop instead." : "It isn't used on any calendar."}
         confirmLabel="Delete"
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}

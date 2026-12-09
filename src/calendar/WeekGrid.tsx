@@ -2,11 +2,23 @@ import React from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
 import { END_BEHAVIOR_SHORT, TARGET_COLORS, formatWallTime, wallDateKey, type Occurrence, type ScheduleEntry } from "../helpers";
 
-const START_HOUR = 6;
-const END_HOUR = 22;
+const DEFAULT_START_HOUR = 6;
+const DEFAULT_END_HOUR = 22;
 const ROW = 28;
-const SLOTS = (END_HOUR - START_HOUR) * 2;
 const DAY_MS = 86400000;
+
+// 6 AM–10 PM by default, widened so early-morning or late-night events are never hidden off the grid.
+const hourRange = (occurrences: Occurrence[]) => {
+  let start = DEFAULT_START_HOUR;
+  let end = DEFAULT_END_HOUR;
+  occurrences.forEach((o) => {
+    if (wallDateKey(o.start) !== wallDateKey(o.end) && !(o.end.getUTCHours() === 0 && o.end.getUTCMinutes() === 0)) { start = 0; end = 24; return; }
+    start = Math.min(start, o.start.getUTCHours());
+    const endHour = o.end.getUTCHours() + (o.end.getUTCMinutes() > 0 ? 1 : 0);
+    end = Math.max(end, wallDateKey(o.start) !== wallDateKey(o.end) ? 24 : endHour);
+  });
+  return { START_HOUR: start, END_HOUR: end };
+};
 
 interface Props {
   weekStart: Date;
@@ -20,13 +32,15 @@ interface Props {
 
 export const hatchSx = { backgroundImage: "repeating-linear-gradient(135deg, var(--b1-wash) 0 4px, transparent 4px 8px)" };
 
-const slotLabel = (slot: number) => {
+const slotLabel = (slot: number, START_HOUR: number) => {
   const minutes = START_HOUR * 60 + slot * 30;
   const h = Math.floor(minutes / 60);
   return `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
 };
 
 export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDefaultLoop, describe, onSelect, onEmptyClick }) => {
+  const { START_HOUR, END_HOUR } = hourRange(occurrences);
+  const SLOTS = (END_HOUR - START_HOUR) * 2;
   const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getTime() + i * DAY_MS));
   const todayKey = wallDateKey(today);
 
@@ -61,7 +75,7 @@ export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDe
         })}
         <Box>
           {Array.from({ length: SLOTS }, (_, s) => (
-            <Box key={s} sx={{ height: ROW, pr: 1, textAlign: "right", typography: "caption", color: "text.secondary", lineHeight: "14px", transform: "translateY(-7px)" }}>{s % 2 === 0 || s === 0 ? slotLabel(s) : ""}</Box>
+            <Box key={s} sx={{ height: ROW, pr: 1, textAlign: "right", typography: "caption", color: "text.secondary", lineHeight: "14px", transform: "translateY(-7px)" }}>{s % 2 === 0 || s === 0 ? slotLabel(s, START_HOUR) : ""}</Box>
           ))}
         </Box>
         {days.map((d) => (

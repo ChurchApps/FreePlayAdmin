@@ -11,7 +11,7 @@ export const usageLabel = (playlist: Playlist, entries: ScheduleEntry[], groups:
   const { schedules, loops } = playlistUsage(playlist, entries, groups);
   const parts: string[] = [];
   if (loops.length) parts.push("Default loop · " + loops.map((g) => g.name).join(", "));
-  if (schedules) parts.push(`${schedules} schedule${schedules === 1 ? "" : "s"}`);
+  if (schedules) parts.push(`${schedules} calendar event${schedules === 1 ? "" : "s"}`);
   return parts.join(" · ");
 };
 

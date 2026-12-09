@@ -105,7 +105,7 @@ export const PresentScreenPage: React.FC = () => {
       items={fallback?.items || []}
       segmentKey="fallback"
       subtitle={subtitle}
-      message={group ? "Nothing scheduled and no default loop." : "This screen isn't in a group."}
+      message={group ? "Nothing scheduled and no default loop." : "This screen isn't paired to a calendar."}
       onExit={onExit}
     />
   );

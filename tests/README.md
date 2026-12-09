@@ -6,7 +6,7 @@
 | PR | Before pushing a PR branch | `yarn test` (the suite is small enough to run whole) |
 | Full | Nightly | `yarn test` |
 
-**Smoke** (`tests/smoke/`, `playwright.smoke.config.ts`) only reads. It opens Screens, Playlists, Calendar and Providers as the demo user, waits for each page's data request, and fails on any uncaught page error or a 5xx from our API. FreePlayAdmin has no demo site, so `smoke.yml` builds the app against the demo API, serves the build, and runs the suite against it. Smoke never runs against production: `playwright.smoke.config.ts` refuses any host that is not a demo or local host.
+**Smoke** (`tests/smoke/`, `playwright.smoke.config.ts`) only reads. It opens Screens, Calendars, Playlists and Providers as the demo user, waits for each page's data request, and fails on any uncaught page error or a 5xx from our API. FreePlayAdmin has no demo site, so `smoke.yml` builds the app against the demo API, serves the build, and runs the suite against it. Smoke never runs against production: `playwright.smoke.config.ts` refuses any host that is not a demo or local host.
 
 The same thing by hand:
 

@@ -75,7 +75,7 @@ export const PlaylistsPage: React.FC = () => {
                       <TableCell><TextAction small component={RouterLink} to={"/playlists/" + p.id}>{p.name || "Untitled"}</TextAction></TableCell>
                       <TableCell sx={numericCellSx}>{p.items?.length || 0}</TableCell>
                       <TableCell sx={numericCellSx}>{formatDuration(playlistSeconds(p.items))}</TableCell>
-                      <TableCell>{usageLabel(p, entries, groups) || <Typography component="span" variant="body2" color="text.secondary">Not scheduled</Typography>}</TableCell>
+                      <TableCell>{usageLabel(p, entries, groups) || <Typography component="span" variant="body2" color="text.secondary">Not on a calendar</Typography>}</TableCell>
                       <TableCell>{formatLongDate(p.updatedAt)}</TableCell>
                       <TableCell align="right">
                         <VerbRow sx={{ justifyContent: "flex-end" }}>

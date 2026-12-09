@@ -25,9 +25,16 @@ test.afterAll(async () => {
 });
 
 test.describe("Calendar", () => {
-  test("add, edit and delete a weekly schedule", async ({ page }) => {
+  test("old /calendar?group= links still open the calendar", async ({ page }) => {
     await page.goto("/calendar?group=" + groupId);
-    await expect(page.getByTestId("group-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
+    await expect(page).toHaveURL(new RegExp("/calendars\\?calendar=" + groupId));
+    await expect(page.getByTestId("calendar-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
+    await expect(page.getByTestId("calendar-summary")).toContainText("None yet");
+  });
+
+  test("add, edit and delete a weekly event", async ({ page }) => {
+    await page.goto("/calendars?calendar=" + groupId);
+    await expect(page.getByTestId("calendar-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
     await expect(page.getByTestId("week-grid")).toBeVisible();
     const entries = page.getByTestId("calendar-entry");
     await expect(entries).toHaveCount(0);
@@ -49,7 +56,7 @@ test.describe("Calendar", () => {
     await expect(entries.first()).toHaveCSS("color", "rgb(255, 255, 255)");
 
     await entries.first().click();
-    await expect(sheet).toContainText("Edit schedule");
+    await expect(sheet).toContainText("Edit event");
     await page.getByTestId("schedule-end").fill("11:00");
     await page.getByTestId("schedule-save").click();
     await expect(sheet).toBeHidden();
@@ -62,8 +69,8 @@ test.describe("Calendar", () => {
   });
 
   test("replaces hold the last slide with Teacher paced", async ({ page }) => {
-    await page.goto("/calendar?group=" + groupId);
-    await expect(page.getByTestId("group-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
+    await page.goto("/calendars?calendar=" + groupId);
+    await expect(page.getByTestId("calendar-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
     const entries = page.getByTestId("calendar-entry");
     await expect(entries).toHaveCount(0);
 
@@ -106,8 +113,8 @@ test.describe("Calendar", () => {
       }
     ]);
 
-    await page.goto("/calendar?group=" + groupId);
-    await expect(page.getByTestId("group-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
+    await page.goto("/calendars?calendar=" + groupId);
+    await expect(page.getByTestId("calendar-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
     const entries = page.getByTestId("calendar-entry");
     await expect(entries.first()).toContainText("teacher paced");
     await entries.first().click();
@@ -130,7 +137,7 @@ test.describe("Calendar time zone", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 
   test("uses the church time zone, not the browser's", async ({ page }) => {
-    const header = page.getByText(/What plays when, per screen group/);
+    const header = page.locator("#page-header-subtitle");
     await expect(header).toContainText("America/Chicago");
     await expect(header).not.toContainText("America/Los_Angeles");
   });

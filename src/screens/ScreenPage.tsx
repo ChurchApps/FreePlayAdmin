@@ -103,7 +103,7 @@ export const ScreenPage: React.FC = () => {
   const nowLabel = timeline.active ? describeTarget(timeline.active.entry, ctx) : defaultLoop?.name || "Nothing (screen is dark)";
   const nowDetail = timeline.active
     ? `${TARGET_KINDS[timeline.active.entry.targetType || "playlist"]} · until ${formatWallTime(timeline.active.end)} ${formatWallDay(timeline.active.end)}`
-    : defaultLoop ? "Default loop" + (timeline.upcoming[0] ? ` · looping until ${formatWallTime(timeline.upcoming[0].start)} ${formatWallDay(timeline.upcoming[0].start)}` : "") : "No default loop for this group";
+    : defaultLoop ? "Default loop" + (timeline.upcoming[0] ? ` · looping until ${formatWallTime(timeline.upcoming[0].start)} ${formatWallDay(timeline.upcoming[0].start)}` : "") : "No default loop on this calendar";
 
   const identity = (
     <Stack spacing={1.5}>
@@ -115,7 +115,7 @@ export const ScreenPage: React.FC = () => {
         <Typography variant="body2" color="text.secondary">{[info.model || info.platform, screen.status?.appVersion && "FreePlay " + screen.status.appVersion].filter(Boolean).join(" · ")}</Typography>
       </Box>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-        {group && <Pill tone="primary">{group.name}</Pill>}
+        {group && isScheduled(screen) && <TextAction small component={RouterLink} to={"/calendars?calendar=" + group.id}><Pill tone="primary">{group.name + " calendar"}</Pill></TextAction>}
         <Pill>{isScheduled(screen) ? "Scheduled" : "Manual"}</Pill>
       </Stack>
       <Box>{statusLine(screen)}</Box>
@@ -142,7 +142,7 @@ export const ScreenPage: React.FC = () => {
       <RecordLayout identity={identity}>
         {isScheduled(screen) ? (
           <Box component="section">
-            <RecordHeading label="Now and next"><TextAction small component={RouterLink} to={"/calendar?group=" + groupId}>Open calendar</TextAction></RecordHeading>
+            <RecordHeading label="Now and next"><TextAction small component={RouterLink} to={"/calendars?calendar=" + groupId}>{"Open " + (group?.name || "") + " calendar"}</TextAction></RecordHeading>
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
               <Box sx={{ width: 160, height: 90, borderRadius: "var(--b1-radius-control)", bgcolor: "var(--b1-wash)", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }} data-testid="now-playing-thumb">
                 {nowThumb ? <Box component="img" src={nowThumb} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <TvIcon sx={{ fontSize: 40, color: "text.secondary" }} />}

@@ -33,6 +33,14 @@ const Layout: React.FC = () => {
   );
 };
 
+const LegacyCalendarRedirect: React.FC = () => {
+  const params = new URLSearchParams(window.location.search);
+  const group = params.get("group");
+  if (group) { params.delete("group"); params.set("calendar", group); }
+  const query = params.toString();
+  return <Navigate to={"/calendars" + (query ? "?" + query : "")} replace />;
+};
+
 const PairRedirect: React.FC = () => {
   const code = new URLSearchParams(window.location.search).get("code") || "";
   return <Navigate to={"/screens?pair=1" + (code ? "&code=" + encodeURIComponent(code.toUpperCase()) : "")} replace />;
@@ -77,7 +85,8 @@ export const Authenticated: React.FC = () => {
         <Route path="/pair" element={<PairRedirect />} />
         <Route path="/playlists/:id" element={<PlaylistPage />} />
         <Route path="/playlists" element={<PlaylistsPage />} />
-        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/calendars" element={<CalendarPage />} />
+        <Route path="/calendar" element={<LegacyCalendarRedirect />} />
         <Route path="/providers" element={<ProvidersPage />} />
         <Route path="*" element={<Navigate to="/screens" replace />} />
       </Route>

@@ -32,7 +32,7 @@ export const ScreenEditSheet: React.FC<Props> = ({ screen, groups, onClose }) =>
   const handleSubmit = async () => {
     if (!screen?.id) return;
     if (mode === "scheduled" && groupId === NEW_GROUP && !newGroupName.trim()) {
-      setError("Name the new group.");
+      setError("Name the new calendar.");
       throw new Error("validation");
     }
     const gid = mode === "scheduled" ? await ensureGroup(groupId, newGroupName) : "";
