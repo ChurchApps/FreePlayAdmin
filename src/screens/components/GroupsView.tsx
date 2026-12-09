@@ -1,8 +1,8 @@
 import React from "react";
-import { Box, Button, FormControl, FormHelperText, InputLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableRow, TextField, Typography } from "@mui/material";
+import { Box, Button, FormControl, FormHelperText, InputLabel, MenuItem, Select, Snackbar, Stack, Table, TableBody, TableCell, TableRow, TextField, Typography } from "@mui/material";
 import { ApiHelper } from "@churchapps/apphelper";
-import { AddBar, ConfirmDialog, EmptyState, SortableTableHead, TextAction, formWidthSx, tableScrollSx } from "../../components/ui";
-import { invalidate, keys, type Playlist, type Screen, type ScreenGroup } from "../../helpers";
+import { AddBar, ConfirmDialog, EmptyState, SortableTableHead, TextAction, VerbRow, formWidthSx, tableScrollSx } from "../../components/ui";
+import { invalidate, isScheduled, keys, type Playlist, type Screen, type ScreenGroup } from "../../helpers";
 import { screenGroupId } from "./ScreenEditSheet";
 
 interface Props {
@@ -63,30 +63,66 @@ const GroupForm: React.FC<{ group: ScreenGroup; playlists: Playlist[]; onDone: (
   );
 };
 
-export const GroupsView: React.FC<Props> = ({ groups, screens, playlists, editing, onEdit, onDone }) => (
-  <>
-    <Box role="region" aria-label="Screen groups" tabIndex={0} sx={tableScrollSx}>
-      <Table>
-        <SortableTableHead columns={[{ key: "name", label: "Name" }, { key: "screens", label: "Screens" }, { key: "loop", label: "Default loop" }, { key: "verbs", label: "" }]} />
-        <TableBody>
-          {groups.length === 0 && <TableRow><EmptyState variant="table" colSpan={4} title="No groups yet." description="Groups share one calendar. Add one here or while pairing a screen." /></TableRow>}
-          {groups.map((g) => (
-            <TableRow key={g.id} data-testid="group-row">
-              <TableCell sx={{ fontWeight: 600 }}>{g.name}</TableCell>
-              <TableCell>{screens.filter((s) => screenGroupId(s) === g.id).length}</TableCell>
-              <TableCell>{playlists.find((p) => p.id === g.defaultPlaylistId)?.name || <Typography component="span" variant="body2" color="text.secondary">None — screen goes dark</Typography>}</TableCell>
-              <TableCell align="right"><TextAction small onClick={() => onEdit(g)} data-testid={"edit-group-" + g.id}>Edit</TextAction></TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Box>
-    {editing && (
-      <Box id="groupForm">
-        <AddBar title={editing.id ? "Edit group" : "Add group"}>
-          <GroupForm key={editing.id || "new"} group={editing} playlists={playlists} onDone={onDone} />
-        </AddBar>
+export const GroupsView: React.FC<Props> = ({ groups, screens, playlists, editing, onEdit, onDone }) => {
+  const [syncingGroupId, setSyncingGroupId] = React.useState<string | null>(null);
+  const [toast, setToast] = React.useState("");
+
+  const syncGroup = async (group: ScreenGroup) => {
+    if (!group.id || syncingGroupId) return;
+    setSyncingGroupId(group.id);
+    try {
+      const res = await ApiHelper.post("/screens/sync", { screenGroupId: group.id }, "DoingApi") as { requested?: number };
+      await invalidate(keys.screens);
+      const count = res?.requested ?? 0;
+      setToast(count > 0
+        ? `Sync requested for ${count} screen${count === 1 ? "" : "s"} in ${group.name} — they will refresh within 5 minutes.`
+        : `No scheduled screens in ${group.name} to sync.`);
+    } catch {
+      setToast("Couldn't request a sync. Please try again.");
+    } finally {
+      setSyncingGroupId(null);
+    }
+  };
+
+  return (
+    <>
+      <Box role="region" aria-label="Screen groups" tabIndex={0} sx={tableScrollSx}>
+        <Table>
+          <SortableTableHead columns={[{ key: "name", label: "Name" }, { key: "screens", label: "Screens" }, { key: "loop", label: "Default loop" }, { key: "verbs", label: "" }]} />
+          <TableBody>
+            {groups.length === 0 && <TableRow><EmptyState variant="table" colSpan={4} title="No groups yet." description="Groups share one calendar. Add one here or while pairing a screen." /></TableRow>}
+            {groups.map((g) => {
+              const groupScreens = screens.filter((s) => screenGroupId(s) === g.id);
+              const scheduledCount = groupScreens.filter(isScheduled).length;
+              return (
+                <TableRow key={g.id} data-testid="group-row">
+                  <TableCell sx={{ fontWeight: 600 }}>{g.name}</TableCell>
+                  <TableCell>{groupScreens.length}</TableCell>
+                  <TableCell>{playlists.find((p) => p.id === g.defaultPlaylistId)?.name || <Typography component="span" variant="body2" color="text.secondary">None — screen goes dark</Typography>}</TableCell>
+                  <TableCell align="right">
+                    <VerbRow sx={{ justifyContent: "flex-end" }}>
+                      {scheduledCount > 0 && (
+                        <TextAction small onClick={() => syncGroup(g)} disabled={syncingGroupId === g.id} data-testid={"sync-group-" + g.id}>
+                          {syncingGroupId === g.id ? "Syncing…" : "Sync now"}
+                        </TextAction>
+                      )}
+                      <TextAction small onClick={() => onEdit(g)} data-testid={"edit-group-" + g.id}>Edit</TextAction>
+                    </VerbRow>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       </Box>
-    )}
-  </>
-);
+      {editing && (
+        <Box id="groupForm">
+          <AddBar title={editing.id ? "Edit group" : "Add group"}>
+            <GroupForm key={editing.id || "new"} group={editing} playlists={playlists} onDone={onDone} />
+          </AddBar>
+        </Box>
+      )}
+      <Snackbar open={!!toast} autoHideDuration={4000} onClose={() => setToast("")} message={toast} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} />
+    </>
+  );
+};
