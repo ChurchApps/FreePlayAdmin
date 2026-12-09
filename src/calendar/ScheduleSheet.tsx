@@ -23,6 +23,7 @@ interface Props {
   entry: ScheduleEntry | null;
   initial?: { day: Date; minutes: number };
   screenGroupId: string;
+  calendarName: string;
   today: Date;
   playlists: Playlist[];
   planTypes: PlanTypeInterface[];
@@ -87,7 +88,7 @@ const initialState = (entry: ScheduleEntry | null, today: Date, playlists: Playl
   };
 };
 
-export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGroupId, today, playlists, planTypes, ministries, providers, browsable, overlaps, onClose }) => {
+export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGroupId, calendarName, today, playlists, planTypes, ministries, providers, browsable, overlaps, onClose }) => {
   const [form, setForm] = React.useState<FormState>(() => initialState(entry, today, playlists, initial));
   const [browsing, setBrowsing] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -112,7 +113,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
   const validate = () => {
     if (!form.target) return "Choose what to play.";
     if (form.target === FOLDER && !form.providerPath) return "Choose a provider folder.";
-    if (!form.oneTime && form.days.length === 0) return "Pick at least one day, or switch to One time.";
+    if (!form.oneTime && form.days.length === 0) return "Pick at least one day, or turn on One time only.";
     if (!form.startTime || !form.endTime) return "Enter a start and end time.";
     if (form.endTime === form.startTime) return "End time can't be the same as start time.";
     if (!form.oneTime && form.endsOn && (!form.until || form.until < form.starts)) return "The end date must be after the start date.";
@@ -148,7 +149,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
       await invalidateSchedule();
       onClose();
     } catch {
-      setError("Couldn't save this schedule. Please try again.");
+      setError("Couldn't save this event. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -172,11 +173,11 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
     <>
       <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="schedule-sheet-title">
         <form onSubmit={handleSave} noValidate data-testid="schedule-sheet">
-          <DialogTitle id="schedule-sheet-title">{entry?.id ? "Edit schedule" : "Add schedule"}</DialogTitle>
+          <DialogTitle id="schedule-sheet-title">{(entry?.id ? "Edit event" : "Add event") + (calendarName ? " · " + calendarName : "")}</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
               {error && <Alert severity="error">{error}</Alert>}
-              {overlaps && <Chip color="warning" variant="outlined" icon={<WarningIcon />} label="Overlaps another schedule. The one that starts later wins." sx={{ alignSelf: "flex-start" }} />}
+              {overlaps && <Chip color="warning" variant="outlined" icon={<WarningIcon />} label="Overlaps another event. The one that starts later wins." sx={{ alignSelf: "flex-start" }} />}
               <FormControl fullWidth margin="none">
                 <InputLabel id="schedule-play-label">Play</InputLabel>
                 <Select labelId="schedule-play-label" label="Play" value={form.target} onChange={(e) => handleTarget(e.target.value)} data-testid="schedule-play" renderValue={(v) => (v === FOLDER ? folderLabel(providers, form.providerId, form.providerPath) : v.startsWith("planType:") ? planTypeLabel(planTypes.find((p) => "planType:" + p.id === v) || {}, ministries) + " (current plan)" : playlists.find((p) => "playlist:" + p.id === v)?.name || "")}>
@@ -188,7 +189,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
                   <ListSubheader>Provider folder</ListSubheader>
                   <MenuItem value={FOLDER} onClick={() => { if (form.target === FOLDER) setBrowsing(true); }}>Provider folder…</MenuItem>
                 </Select>
-                <FormHelperText>Choose a playlist, a B1 Admin service plan (always pulls the current week's plan), or a provider folder.</FormHelperText>
+                <FormHelperText>A playlist, a B1 Admin service plan (always pulls that week's plan), or a folder from a provider.</FormHelperText>
               </FormControl>
               {folderChip && (
                 <Stack direction="row" spacing={1} alignItems="center">
@@ -197,7 +198,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
                 </Stack>
               )}
               <Box>
-                <FormLabel sx={{ display: "block", mb: 1, fontWeight: 500 }}>Frequency</FormLabel>
+                <FormLabel sx={{ display: "block", mb: 1, fontWeight: 500 }}>{form.oneTime ? "Happens once" : "Repeats every week on"}</FormLabel>
                 <Stack direction="row" spacing={2} alignItems="center" useFlexGap flexWrap="wrap">
                   {!form.oneTime && (
                     <ToggleButtonGroup size="small" value={form.days} onChange={(_, v: number[]) => set("days", v)} aria-label="Days of the week" data-testid="schedule-days">
@@ -216,7 +217,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
                 <Typography variant="caption" color="text.secondary">Runs past midnight into the next day.</Typography>
               )}
               <FormControl margin="none">
-                <FormLabel sx={{ fontWeight: 500 }}>Playback behavior</FormLabel>
+                <FormLabel sx={{ fontWeight: 500 }}>How it plays</FormLabel>
                 <RadioGroup value={form.endBehavior} onChange={(e) => set("endBehavior", e.target.value as EndBehavior)}>
                   <FormControlLabel value="loop" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Loop until the end time", "Signage loops, announcements, countdowns")} />
                   <FormControlLabel value="teacherPaced" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Teacher paced", "Slides wait for the teacher's remote. The lesson stays up past the end time until the last slide.")} />

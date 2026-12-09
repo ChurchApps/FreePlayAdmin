@@ -126,7 +126,7 @@ export const ProvidersPage: React.FC = () => {
         open={!!unlinking}
         destructive
         title={`Unlink ${unlinking?.provider.name || "provider"}?`}
-        message="Schedules and playlists using this provider won't be able to refresh new content until you reconnect it."
+        message="Calendar events and playlists using this provider won't be able to refresh new content until you reconnect it."
         confirmLabel="Unlink"
         onConfirm={confirmUnlink}
         onCancel={() => setUnlinking(null)}

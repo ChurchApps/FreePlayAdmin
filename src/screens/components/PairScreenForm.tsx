@@ -9,26 +9,31 @@ import { ensureGroup, NEW_GROUP, pairScreen, type ScreenMode } from "./pairing";
 interface Props {
   groups: ScreenGroup[];
   initialCode?: string;
+  initialCalendarId?: string;
   onDone: () => void;
 }
 
 interface Values { code: string; label: string }
 
-export const PairScreenForm: React.FC<Props> = ({ groups, initialCode, onDone }) => {
+export const PairScreenForm: React.FC<Props> = ({ groups, initialCode, initialCalendarId, onDone }) => {
   const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<Values>({ defaultValues: { code: (initialCode || "").toUpperCase().slice(0, 4), label: "" } });
-  const [groupId, setGroupId] = React.useState(groups[0]?.id || NEW_GROUP);
+  const [groupId, setGroupId] = React.useState((initialCalendarId && groups.some((g) => g.id === initialCalendarId) ? initialCalendarId : groups[0]?.id) || NEW_GROUP);
   const [newGroupName, setNewGroupName] = React.useState("");
   const [mode, setMode] = React.useState<ScreenMode>("scheduled");
   const [formError, setFormError] = React.useState("");
 
   React.useEffect(() => {
-    if (groupId === NEW_GROUP && groups.length && !newGroupName) setGroupId(groups[0].id || NEW_GROUP);
+    if (groupId === NEW_GROUP && groups.length && !newGroupName) setGroupId((groups.find((g) => g.id === initialCalendarId) || groups[0]).id || NEW_GROUP);
   }, [groups]);
+
+  React.useEffect(() => {
+    if (initialCalendarId && groups.some((g) => g.id === initialCalendarId)) setGroupId(initialCalendarId);
+  }, [initialCalendarId]);
 
   const onValid = async (values: Values) => {
     setFormError("");
     if (mode === "scheduled" && groupId === NEW_GROUP && !newGroupName.trim()) {
-      setFormError("Name the new group.");
+      setFormError("Name the new calendar.");
       return;
     }
     try {

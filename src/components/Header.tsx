@@ -7,16 +7,17 @@ import { ThemeMenuControls } from "./ThemeMenuControls";
 import { CommandPalette, type PaletteAction, type PaletteMenuItem } from "./commandPalette/CommandPalette";
 
 const menu: PaletteMenuItem[] = [
-  { url: "/screens", icon: "tv", label: "Screens", children: [{ url: "/screens?view=groups", icon: "grid_view", label: "Groups" }] },
+  { url: "/screens", icon: "tv", label: "Screens" },
+  { url: "/calendars", icon: "calendar_month", label: "Calendars" },
   { url: "/playlists", icon: "playlist_play", label: "Playlists" },
-  { url: "/calendar", icon: "calendar_month", label: "Calendar" },
   { url: "/providers", icon: "extension", label: "Providers" }
 ];
 
 const actions: PaletteAction[] = [
   { url: "/screens?pair=1", icon: "add", label: "Pair screen", keywords: ["tv", "code", "new"] },
   { url: "/playlists?add=1", icon: "add", label: "Add playlist", keywords: ["new", "create"] },
-  { url: "/calendar?add=1", icon: "add", label: "Add schedule", keywords: ["new", "event", "time"] }
+  { url: "/calendars?add=1", icon: "add", label: "Add calendar event", keywords: ["new", "schedule", "time"] },
+  { url: "/calendars?new=1", icon: "add", label: "Add calendar", keywords: ["new", "group", "location", "screens"] }
 ];
 
 interface Props { page?: string }

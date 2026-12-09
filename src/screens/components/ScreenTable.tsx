@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Box, Stack, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
 import { Tv as TvIcon } from "@mui/icons-material";
 import { SortableTableHead, StatusBadge, TextAction, VerbRow, tableScrollSx } from "../../components/ui";
+import { screenGroupId } from "./ScreenEditSheet";
 import { deviceCaption, formatShortDate, isOnline, isScheduled, missingCount, nowPlayingTitle, relativeAgo, type Screen } from "../../helpers";
 
 interface Props {
@@ -11,6 +12,12 @@ interface Props {
   onEdit: (screen: Screen) => void;
   view: "table" | "grid";
 }
+
+const CalendarLink: React.FC<{ screen: Screen; name: string }> = ({ screen, name }) => {
+  const id = screenGroupId(screen);
+  if (!isScheduled(screen) || !id || name === "—") return <>{name}</>;
+  return <TextAction small component={RouterLink} to={"/calendars?calendar=" + id}>{name}</TextAction>;
+};
 
 const ScreenLabel: React.FC<{ screen: Screen }> = ({ screen }) => (screen.label ? <>{screen.label}</> : <Box component="span" sx={{ fontStyle: "italic", color: "text.secondary" }}>Unnamed screen</Box>);
 
@@ -70,7 +77,7 @@ export const ScreenTable: React.FC<Props> = ({ screens, groupName, onEdit, view 
   return (
     <Box role="region" aria-label="Screens" tabIndex={0} sx={tableScrollSx}>
       <Table>
-        <SortableTableHead columns={[{ key: "label", label: "Label" }, { key: "group", label: "Group" }, { key: "mode", label: "Mode" }, { key: "now", label: "Now playing" }, { key: "ready", label: "Ready through" }, { key: "seen", label: "Last seen" }, { key: "verbs", label: "" }]} />
+        <SortableTableHead columns={[{ key: "label", label: "Label" }, { key: "group", label: "Calendar" }, { key: "mode", label: "Mode" }, { key: "now", label: "Now playing" }, { key: "ready", label: "Ready through" }, { key: "seen", label: "Last seen" }, { key: "verbs", label: "" }]} />
         <TableBody>
           {screens.map((s) => (
             <TableRow key={s.id} data-testid="screen-row">
@@ -78,7 +85,7 @@ export const ScreenTable: React.FC<Props> = ({ screens, groupName, onEdit, view 
                 <TextAction small component={RouterLink} to={"/screens/" + s.id}><ScreenLabel screen={s} /></TextAction>
                 {deviceCaption(s) && <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{deviceCaption(s)}</Typography>}
               </TableCell>
-              <TableCell>{groupName(s)}</TableCell>
+              <TableCell><CalendarLink screen={s} name={groupName(s)} /></TableCell>
               <TableCell><ModeBadge screen={s} /></TableCell>
               <TableCell><NowPlaying screen={s} /></TableCell>
               <TableCell><ReadyBadge screen={s} /></TableCell>

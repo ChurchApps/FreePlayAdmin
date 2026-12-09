@@ -15,15 +15,15 @@ interface GroupProps {
 export const GroupField: React.FC<GroupProps> = ({ groups, value, onChange, newName, onNewNameChange, disabled }) => (
   <>
     <FormControl fullWidth disabled={disabled}>
-      <InputLabel id="screen-group-label">Group</InputLabel>
-      <Select labelId="screen-group-label" label="Group" value={value} onChange={(e) => onChange(e.target.value)} data-testid="screen-group-select">
+      <InputLabel id="screen-group-label">Calendar</InputLabel>
+      <Select labelId="screen-group-label" label="Calendar" value={value} onChange={(e) => onChange(e.target.value)} data-testid="screen-group-select">
         {groups.map((g) => <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>)}
-        <MenuItem value={NEW_GROUP}>＋ New group…</MenuItem>
+        <MenuItem value={NEW_GROUP}>＋ New calendar…</MenuItem>
       </Select>
-      <FormHelperText>Screens in a group share one calendar. Choose "New group…" to add one.</FormHelperText>
+      <FormHelperText>{disabled ? "Manual screens don't follow a calendar." : "The screen plays what's scheduled on this calendar. Several screens can share one."}</FormHelperText>
     </FormControl>
     {value === NEW_GROUP && !disabled && (
-      <TextField fullWidth autoFocus label="New group name" placeholder="Lobby" value={newName} onChange={(e) => onNewNameChange(e.target.value)} data-testid="new-group-name" />
+      <TextField fullWidth autoFocus label="New calendar name" placeholder="Lobby" value={newName} onChange={(e) => onNewNameChange(e.target.value)} data-testid="new-group-name" />
     )}
   </>
 );
@@ -45,7 +45,7 @@ export const ModeField: React.FC<ModeProps> = ({ value, onChange, groupName }) =
   <FormControl fullWidth>
     <FormLabel sx={{ mb: 0.5, fontWeight: 500 }}>Mode</FormLabel>
     <RadioGroup value={value} onChange={(e) => onChange(e.target.value as ScreenMode)}>
-      <FormControlLabel value="scheduled" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Scheduled", `Plays by the ${groupName || "group"} calendar on its own. Nobody has to press Start.`)} />
+      <FormControlLabel value="scheduled" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Scheduled", `Plays the ${groupName ? groupName + " calendar" : "calendar"} on its own. Nobody has to press Start.`)} />
       <FormControlLabel value="manual" control={<Radio />} sx={{ alignItems: "flex-start", "& .MuiRadio-root": { pt: 1 } }} label={option("Manual", "Someone browses and plays content with the TV remote instead of following a calendar.")} />
     </RadioGroup>
   </FormControl>

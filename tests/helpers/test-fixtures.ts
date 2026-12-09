@@ -26,7 +26,7 @@ export const gotoSection = async (page: Page, url: string) => {
 
 export const screensTest = sectionTest("/screens");
 export const playlistsTest = sectionTest("/playlists");
-export const calendarTest = sectionTest("/calendar");
+export const calendarTest = sectionTest("/calendars");
 export const providersTest = sectionTest("/providers");
 
 export { expect } from "@playwright/test";

@@ -50,4 +50,37 @@ test.describe("Playlists", () => {
     await expect(page).toHaveURL(/\/playlists$/);
     await expect(page.getByTestId("playlist-row").filter({ hasText: name })).toHaveCount(0);
   });
+
+  test("discard changes drops unsaved items", async ({ page }) => {
+    const name = "E2E Discard " + Date.now();
+    await page.getByTestId("add-playlist-button").click();
+    await page.getByTestId("new-playlist-name").fill(name);
+    await page.getByTestId("create-playlist").click();
+    await expect(page).toHaveURL(/\/playlists\/[^/]+$/);
+    await expect(page.getByTestId("playlist-name")).toHaveText(name);
+    await expect(page.getByTestId("discard-playlist")).toBeDisabled();
+
+    await page.getByTestId("provider-tab-lessonschurch").click();
+    const fileCards = page.getByTestId("browse-file-card");
+    const folderCards = page.getByTestId("browse-folder-card");
+    for (let depth = 0; depth < 8; depth++) {
+      await expect(fileCards.first().or(folderCards.first())).toBeVisible({ timeout: 20000 });
+      if (await fileCards.count()) break;
+      await folderCards.first().click();
+    }
+    await fileCards.first().click();
+    const items = page.getByTestId("playlist-item");
+    await expect(items).toHaveCount(1);
+    await expect(page.getByTestId("discard-playlist")).toBeEnabled();
+
+    await page.getByTestId("discard-playlist").click();
+    await expect(items).toHaveCount(0);
+    await expect(page.getByTestId("save-playlist")).toBeDisabled();
+    await expect(page.getByTestId("discard-playlist")).toBeDisabled();
+
+    await page.getByTestId("delete-playlist").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await expect(page).toHaveURL(/\/playlists$/);
+    await expect(page.getByTestId("playlist-row").filter({ hasText: name })).toHaveCount(0);
+  });
 });
