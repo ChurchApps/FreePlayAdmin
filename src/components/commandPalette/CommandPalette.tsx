@@ -120,7 +120,7 @@ export const CommandPalette: React.FC<Props> = ({ menu, actions, also, label, pa
   }, [active]);
 
   const run = (item: PaletteItem) => {
-    if (item.k && !query) { toggle(item.u); return; }
+    if (item.k && !query && !expanded.includes(item.u)) { toggle(item.u); return; }
     close();
     if (/^https?:/.test(item.u)) window.open(item.u, "_blank", "noopener");
     else navigate(item.u);
@@ -169,7 +169,7 @@ export const CommandPalette: React.FC<Props> = ({ menu, actions, also, label, pa
   const palette = open && createPortal(
     <div className="om-overlay" role="dialog" aria-modal="true" aria-label="Command palette" data-testid="command-palette" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className="om-palette">
-        <input ref={inputRef} value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onInputKey} placeholder="Pair a screen, find a playlist, jump…" autoComplete="off" aria-label="Search or jump" />
+        <input ref={inputRef} value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onInputKey} placeholder="Jump to a section or action…" autoComplete="off" aria-label="Search or jump" />
         <div className="om-palette-results" ref={resultsRef}>
           {shown.length === 0 && <div className="om-group-label">Nothing for that.</div>}
           {shown.map((item, idx) => (

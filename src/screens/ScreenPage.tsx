@@ -1,6 +1,6 @@
 import React from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { Alert, Box, Button, Menu, MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Box, Button, Menu, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { Edit as EditIcon, ExpandMore as ExpandIcon, PlayArrow as PlayIcon, Tv as TvIcon } from "@mui/icons-material";
 import { ConfirmDialog, PageContainer, Pill, RecordHeading, RecordLayout, StatusBadge, TextAction, tableScrollSx } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
@@ -47,7 +47,6 @@ export const ScreenPage: React.FC = () => {
   const [editing, setEditing] = React.useState(false);
   const [menuAnchor, setMenuAnchor] = React.useState<HTMLElement | null>(null);
   const [confirmUnpair, setConfirmUnpair] = React.useState(false);
-  const [toast, setToast] = React.useState("");
 
   const tz = useChurchTimeZone();
   const ctx = { playlists, planTypes, ministries, providers };
@@ -152,7 +151,7 @@ export const ScreenPage: React.FC = () => {
         ) : (
           <Box component="section">
             <RecordHeading label="Manual mode" />
-            <Typography color="text.secondary">Someone picks content with the remote (classroom mode or Today's Plan). Switch to Scheduled under Edit to put this screen on a calendar.</Typography>
+            <Typography color="text.secondary">Someone browses and plays content with the TV remote instead of following a calendar. Switch to Scheduled under Edit to put this screen on a calendar.</Typography>
           </Box>
         )}
         {isScheduled(screen) && (
@@ -191,7 +190,7 @@ export const ScreenPage: React.FC = () => {
             <KeyValue k="Model">{info.model || "—"}</KeyValue>
             <KeyValue k="App version">{screen.status?.appVersion || "—"}</KeyValue>
             <KeyValue k="IP address">{screen.ipAddress || "—"}</KeyValue>
-            <KeyValue k="Polls">{isScheduled(screen) ? "Every 5 min" + (screen.status?.manifestRev ? ` · manifest #${screen.status.manifestRev}` : "") : "Pairing check only"}</KeyValue>
+            <KeyValue k="Schedule sync">{isScheduled(screen) ? "Every 5 min" + (screen.status?.manifestRev ? ` · rev ${String(screen.status.manifestRev).slice(0, 7)}` : "") : "Manual mode"}</KeyValue>
             <KeyValue k="Storage">{status?.freeBytes === undefined ? "—" : [status.usedBytes !== undefined && formatBytes(status.usedBytes) + " used", formatBytes(status.freeBytes) + " free"].filter(Boolean).join(" · ")}</KeyValue>
             <KeyValue k="Last seen">{relativeAgo(screen.lastActiveDate)}</KeyValue>
             <KeyValue k="Mode"><ModeBadge screen={screen} /></KeyValue>
@@ -212,9 +211,6 @@ export const ScreenPage: React.FC = () => {
       </RecordLayout>
       <ScreenEditSheet screen={editing ? screen : null} groups={groups} onClose={() => setEditing(false)} />
       <ConfirmDialog open={confirmUnpair} destructive title={`Unpair ${screen.label || "this screen"}?`} message="The TV goes back to its pairing code. Pair it again to bring it back." confirmLabel="Unpair" onConfirm={handleUnpair} onCancel={() => setConfirmUnpair(false)} />
-      <Snackbar open={!!toast} autoHideDuration={5000} onClose={() => setToast("")}>
-        <Alert severity="info" onClose={() => setToast("")}>{toast}</Alert>
-      </Snackbar>
     </PageContainer>
   );
 };

@@ -26,7 +26,7 @@ export const ScreensPage: React.FC = () => {
   const groups = useScreenGroups().data || [];
   const playlists = usePlaylists().data || [];
   const entries = useScheduleEntries().data || [];
-  const { browsable } = useProviders();
+  const { browsable, linked } = useProviders();
 
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<Filter>("all");
@@ -84,10 +84,25 @@ export const ScreensPage: React.FC = () => {
   const subtitle = [`${screens.length} screen${screens.length === 1 ? "" : "s"} in ${groupCount} group${groupCount === 1 ? "" : "s"}`, churchName].filter(Boolean).join(" · ");
 
   const groupWithoutLoop = groups.find((g) => !g.defaultPlaylistId);
+  const calendarDone = entries.length > 0 || (groups.length > 0 && !groupWithoutLoop);
   const steps: GetStartedStep[] = [
-    { title: "Connect a provider", done: browsable.length > 0, detail: browsable.length ? `${browsable.length} provider${browsable.length === 1 ? "" : "s"} ready` : "Dropbox, Google Drive, Lessons.church and more", verb: { label: "Open providers", to: "/providers" } },
+    {
+      title: "Connect a provider",
+      done: linked.length > 0,
+      detail: linked.length
+        ? `${linked.length} account${linked.length === 1 ? "" : "s"} linked (${browsable.length} providers ready)`
+        : `${browsable.length} public providers ready · link Dropbox, Google Drive, or more`,
+      verb: { label: "Open providers", to: "/providers" }
+    },
     { title: "Build a playlist", done: playlists.length > 0, detail: playlists.length ? `${playlists.length} playlist${playlists.length === 1 ? "" : "s"}` : "Pick images and videos from a provider", verb: { label: "Add playlist", to: "/playlists?add=1" } },
-    { title: "Put it on the calendar", done: entries.length > 0 || (groups.length > 0 && !groupWithoutLoop), detail: groupWithoutLoop ? `${groupWithoutLoop.name} has no default loop yet` : "Choose what plays when", verb: { label: "Open calendar", to: "/calendar" } },
+    {
+      title: "Put it on the calendar",
+      done: calendarDone,
+      detail: entries.length > 0
+        ? `${entries.length} schedule${entries.length === 1 ? "" : "s"} set${groupWithoutLoop ? ` · ${groupWithoutLoop.name} has no default loop` : ""}`
+        : groupWithoutLoop ? `${groupWithoutLoop.name} has no default loop yet` : "Choose what plays when",
+      verb: { label: "Open calendar", to: "/calendar" }
+    },
     { title: "Pair a screen", done: screens.length > 0, detail: "Enter the code shown on the TV", verb: { label: "Pair screen", onClick: openPair } }
   ];
 

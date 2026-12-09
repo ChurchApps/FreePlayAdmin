@@ -1,8 +1,8 @@
 import React from "react";
-import { Box, Button, Stack, Typography } from "@mui/material";
+import { Box, Button, Snackbar, Stack, Typography } from "@mui/material";
 import { Lan as LanIcon } from "@mui/icons-material";
 import { type ProviderInfo } from "@churchapps/content-providers";
-import { PageContainer, PageHeader, Pill, StatusBadge, Surface, TextAction, VerbRow } from "../components/ui";
+import { ConfirmDialog, PageContainer, PageHeader, Pill, StatusBadge, Surface, TextAction, VerbRow } from "../components/ui";
 import { ContentProviderAuthHelper, CustomProvidersHelper, formatLongDate, type ContentProviderAuthInterface } from "../helpers";
 import { AuthFlowDialog } from "./AuthFlowDialog";
 import { CustomProvidersSection } from "./CustomProvidersSection";
@@ -24,24 +24,36 @@ export const ProvidersPage: React.FC = () => {
   const { all, linked, refetch } = useProviders();
   const [browseId, setBrowseId] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [unlinking, setUnlinking] = React.useState<{ provider: ProviderInfo; link: ContentProviderAuthInterface } | null>(null);
+  const [toast, setToast] = React.useState("");
   const auth = useProviderConnect(all, () => { refetch(); });
 
   const linkFor = (id: string) => linked.find((l) => l.providerId === id);
   const isPublic = (p: ProviderInfo) => !p.requiresAuth && !isLanProvider(p);
   const connected = all.filter((p) => isPublic(p) || linkFor(p.id));
-  const available = all.filter((p) => p.requiresAuth && !linkFor(p.id));
+  const available = all.filter((p) => p.requiresAuth && !isLanProvider(p) && !linkFor(p.id));
+  const lanProviders = all.filter((p) => isLanProvider(p) && !linkFor(p.id));
 
-  const handleUnlink = async (link: ContentProviderAuthInterface) => {
-    if (!link.id) return;
-    await ContentProviderAuthHelper.removeAuth(link.id);
+  const confirmUnlink = async () => {
+    const target = unlinking;
+    setUnlinking(null);
+    if (!target?.link.id) return;
+    await ContentProviderAuthHelper.removeAuth(target.link.id);
+    setToast(`Unlinked ${target.provider.name}`);
     refetch();
   };
 
-  const handleRefresh = async (id: string) => {
-    setBusyId(id);
-    await ContentProviderAuthHelper.refresh(id);
-    setBusyId(null);
-    refetch();
+  const handleRefresh = async (p: ProviderInfo) => {
+    setBusyId(p.id);
+    try {
+      await ContentProviderAuthHelper.refresh(p.id);
+      setToast(`Refreshed ${p.name}`);
+    } catch {
+      setToast(`Couldn't refresh ${p.name}`);
+    } finally {
+      setBusyId(null);
+      refetch();
+    }
   };
 
   const statusLine = (p: ProviderInfo, link?: ContentProviderAuthInterface) => {
@@ -77,8 +89,8 @@ export const ProvidersPage: React.FC = () => {
         {!lan && (
           <VerbRow plain sx={{ flexShrink: 0, alignItems: "center" }}>
             {(link || !p.requiresAuth) && <TextAction small onClick={() => setBrowseId(p.id)} data-testid={"browse-" + p.id}>Browse</TextAction>}
-            {link && p.requiresAuth && <TextAction small disabled={busyId === p.id} onClick={() => handleRefresh(p.id)}>Refresh</TextAction>}
-            {link && p.requiresAuth && <TextAction small onClick={() => handleUnlink(link)}>Unlink</TextAction>}
+            {link && p.requiresAuth && <TextAction small disabled={busyId === p.id} onClick={() => handleRefresh(p)}>Refresh</TextAction>}
+            {link && p.requiresAuth && <TextAction small onClick={() => setUnlinking({ provider: p, link })}>Unlink</TextAction>}
             {!link && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"connect-" + p.id}>Connect</Button>}
           </VerbRow>
         )}
@@ -101,9 +113,25 @@ export const ProvidersPage: React.FC = () => {
             <Typography variant="h2" sx={{ mb: 1 }}>Available</Typography>
             {available.length === 0 ? <Typography color="text.secondary" sx={{ py: 1.5 }}>Every provider is connected.</Typography> : available.map(row)}
           </Surface>
+          {lanProviders.length > 0 && (
+            <Surface>
+              <Typography variant="h2" sx={{ mb: 1 }}>Local network</Typography>
+              {lanProviders.map(row)}
+            </Surface>
+          )}
           <CustomProvidersSection />
         </Stack>
       </PageContainer>
+      <ConfirmDialog
+        open={!!unlinking}
+        destructive
+        title={`Unlink ${unlinking?.provider.name || "provider"}?`}
+        message="Schedules and playlists using this provider won't be able to refresh new content until you reconnect it."
+        confirmLabel="Unlink"
+        onConfirm={confirmUnlink}
+        onCancel={() => setUnlinking(null)}
+      />
+      <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast("")} message={toast} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} />
       <AuthFlowDialog open={!!auth.provider} onClose={auth.close} provider={auth.provider} authStatus={auth.authStatus} deviceFlowData={auth.deviceFlowData} authError={auth.authError} onTryAgain={auth.retry} onFormLoginSubmit={auth.submitLogin} />
       <ProviderBrowseDialog open={!!browseId} providers={browseProviders} initialProviderId={browseId || undefined} title={browseProviders[0]?.name || "Browse"} onClose={() => setBrowseId(null)} />
     </>

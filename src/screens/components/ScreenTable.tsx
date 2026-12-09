@@ -17,7 +17,7 @@ const ScreenLabel: React.FC<{ screen: Screen }> = ({ screen }) => (screen.label 
 export const ModeBadge: React.FC<{ screen: Screen }> = ({ screen }) => (isScheduled(screen) ? <StatusBadge tone="info">Scheduled</StatusBadge> : <StatusBadge>Manual</StatusBadge>);
 
 export const ReadyBadge: React.FC<{ screen: Screen }> = ({ screen }) => {
-  if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">n/a</Typography>;
+  if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">—</Typography>;
   const missing = missingCount(screen);
   if (missing > 0) return <StatusBadge tone="warning" variant="dot">{missing} file{missing === 1 ? "" : "s"} missing</StatusBadge>;
   if (screen.status?.readyThrough) return <StatusBadge tone="success" variant="dot">{formatShortDate(screen.status.readyThrough)}</StatusBadge>;
@@ -26,12 +26,12 @@ export const ReadyBadge: React.FC<{ screen: Screen }> = ({ screen }) => {
 
 export const LastSeen: React.FC<{ screen: Screen }> = ({ screen }) => {
   if (!screen.lastActiveDate) return <StatusBadge tone="danger" variant="dot">Never seen</StatusBadge>;
-  if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{"Offline " + relativeAgo(screen.lastActiveDate).replace(" ago", "")}</StatusBadge>;
+  if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{"Offline · " + relativeAgo(screen.lastActiveDate)}</StatusBadge>;
   return <>{relativeAgo(screen.lastActiveDate)}</>;
 };
 
 const NowPlaying: React.FC<{ screen: Screen }> = ({ screen }) => {
-  if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">Classroom · teacher presses Start</Typography>;
+  if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">Manual · controlled with TV remote</Typography>;
   return <>{nowPlayingTitle(screen) || "—"}</>;
 };
 

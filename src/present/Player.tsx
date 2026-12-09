@@ -1,5 +1,6 @@
 import React from "react";
-import { Box, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Typography } from "@mui/material";
+import { Close as CloseIcon, Fullscreen as FullscreenIcon, Pause as PauseIcon, PlayArrow as PlayIcon, SkipNext as NextIcon, SkipPrevious as PrevIcon } from "@mui/icons-material";
 import { DEFAULT_IMAGE_SECONDS, type EndBehavior, type PlaylistItem } from "../helpers";
 import { refreshItemUrl } from "./resolve";
 
@@ -170,14 +171,32 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
           <Typography sx={{ fontWeight: 600 }} noWrap>
             {item ? `${listName} · ${Math.min(index, list.length - 1) + 1} of ${list.length} — ${item.title || "Untitled"}` : listName}
             {paused && " · Paused"}
-            {held && " · Holding last slide"}
+            {held && " · Paused on last slide"}
           </Typography>
           {(subtitle || nextItem) && <Typography variant="body2" sx={{ color: "rgba(255,255,255,.7)" }} noWrap>{subtitle || "Next: " + (nextItem?.title || "")}</Typography>}
           <Box sx={{ mt: 1, height: 3, bgcolor: "rgba(255,255,255,.2)", borderRadius: 2, overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: progress + "%", bgcolor: "primary.main", transition: `width ${TICK}ms linear` }} />
           </Box>
         </Box>
-        <Typography variant="body2" sx={{ color: "rgba(255,255,255,.75)", whiteSpace: "nowrap", display: { xs: "none", md: "block" } }}>
+        <Stack direction="row" spacing={0.5} alignItems="center" onClick={(e) => e.stopPropagation()}>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label="Previous" onClick={() => { showHud(); back(); }}><PrevIcon /></IconButton>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label={paused ? "Play" : "Pause"} onClick={() => { showHud(); setPaused((p) => !p); }}>{paused ? <PlayIcon /> : <PauseIcon />}</IconButton>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label="Next" onClick={() => { showHud(); advance(true); }}><NextIcon /></IconButton>
+          <IconButton
+            size="small"
+            sx={{ color: "common.white" }}
+            aria-label="Toggle fullscreen"
+            onClick={() => {
+              showHud();
+              if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+              else document.documentElement.requestFullscreen().catch(() => {});
+            }}
+          >
+            <FullscreenIcon />
+          </IconButton>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label="Exit" onClick={onExit}><CloseIcon /></IconButton>
+        </Stack>
+        <Typography variant="body2" sx={{ color: "rgba(255,255,255,.75)", whiteSpace: "nowrap", display: { xs: "none", lg: "block" } }}>
           <Kbd>Space</Kbd> pause &nbsp; <Kbd>←</Kbd><Kbd>→</Kbd> skip &nbsp; <Kbd>F</Kbd> fullscreen &nbsp; <Kbd>Esc</Kbd> exit
         </Typography>
       </Box>

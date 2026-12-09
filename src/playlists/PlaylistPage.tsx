@@ -248,7 +248,17 @@ export const PlaylistPage: React.FC = () => {
       <Sheet open={renaming} title="Rename playlist" onClose={() => setRenaming(false)} onSubmit={handleRename} saveTestId="rename-save">
         <TextField fullWidth autoFocus margin="none" label="Name" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} slotProps={{ htmlInput: { "data-testid": "rename-input" } }} />
       </Sheet>
-      <ConfirmDialog open={confirmDelete} destructive title={`Delete ${name || "this playlist"}?`} message="Schedules that play it will fall back to the default loop." confirmLabel="Delete" onConfirm={handleDelete} onCancel={() => setConfirmDelete(false)} />
+      <ConfirmDialog
+        open={confirmDelete}
+        destructive
+        title={`Delete ${name || "this playlist"}?`}
+        message={usage.loops.length > 0
+          ? `This playlist is the default loop for ${usage.loops.map((g) => g.name).join(", ")}. Those screens will go dark between scheduled items, and schedules that play it will also lose this playlist.`
+          : "Schedules that play it will fall back to the default loop."}
+        confirmLabel="Delete"
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </PageContainer>
   );
 };

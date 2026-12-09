@@ -78,7 +78,9 @@ export const PlaylistItemRow: React.FC<Props> = ({ item, index, provider, onMove
           slotProps={{ htmlInput: { min: 1, "aria-label": "Seconds", "data-testid": "item-seconds" }, input: { endAdornment: <InputAdornment position="end">s</InputAdornment> } }}
         />
       ) : (
-        <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>{"Plays to end" + (item.seconds ? " · " + formatDuration(item.seconds) : "")}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+          {(item.loopVideo ? "Loops" : "Plays to end") + (item.seconds ? " · " + formatDuration(item.seconds) : "")}
+        </Typography>
       )}
       <TextAction small onClick={onRemove}>Remove</TextAction>
     </Stack>
