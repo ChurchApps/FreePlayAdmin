@@ -5,7 +5,7 @@ import { test, expect, openAndLoad } from "./fixtures";
 const SECTIONS = [
   { name: "Screens", path: "/screens", api: /\/doing\/screens$/ },
   { name: "Playlists", path: "/playlists", api: /\/doing\/playlists$/ },
-  { name: "Calendars", path: "/calendars", api: /\/doing\/scheduleEntries$/ },
+  { name: "Calendars", path: "/calendars", api: /\/doing\/screenGroups$/ },
   { name: "Providers", path: "/providers", api: /\/doing\/contentProviderAuths\/church$/ }
 ];
 
