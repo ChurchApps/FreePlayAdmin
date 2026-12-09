@@ -131,6 +131,70 @@ test.describe("Calendar", () => {
     await page.getByTestId("schedule-delete").click();
     await expect(entries).toHaveCount(0);
   });
+
+  test("add, rename and delete a calendar", async ({ page }) => {
+    const name = "E2E Calendar " + Date.now();
+    const renamed = name + " renamed";
+    try {
+      await page.goto("/calendars?calendar=" + groupId);
+      await page.getByTestId("add-calendar-tab").click();
+      const form = page.getByTestId("calendar-form");
+      await expect(form).toBeVisible();
+      await expect(page.locator("#calendar-sheet-title")).toHaveText("Add calendar");
+      await page.getByTestId("calendar-name").fill(name);
+      await page.getByTestId("calendar-save").click();
+      await expect(form).toBeHidden();
+
+      const tab = page.locator('[data-testid^="calendar-tab-"]').filter({ hasText: name });
+      await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
+      const id = (await tab.getAttribute("data-testid"))!.replace("calendar-tab-", "");
+      expect(id).not.toBe("");
+      await expect(page).toHaveURL(new RegExp("calendar=" + id));
+
+      await page.getByTestId("calendar-settings").click();
+      await expect(form).toBeVisible();
+      await page.getByTestId("calendar-name").fill(renamed);
+      await page.getByTestId("calendar-save").click();
+      await expect(form).toBeHidden();
+      await expect(page.getByTestId("calendar-tab-" + id)).toHaveText(renamed);
+
+      await page.getByTestId("calendar-settings").click();
+      await page.getByTestId("calendar-delete").click();
+      await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(page.getByTestId("calendar-tab-" + id)).toHaveCount(0);
+    } finally {
+      const groups = await session.get("/doing/screenGroups");
+      for (const g of (Array.isArray(groups) ? groups : []).filter((x: { name?: string }) => x.name === name || x.name === renamed)) {
+        await session.del("/doing/screenGroups/" + g.id);
+      }
+    }
+  });
+
+  test("shows an event before 6 AM on the week grid", async ({ page }) => {
+    await page.goto("/calendars?calendar=" + groupId);
+    await expect(page.getByTestId("calendar-tab-" + groupId)).toHaveAttribute("aria-selected", "true", { timeout: 20000 });
+    const grid = page.getByTestId("week-grid");
+    const entries = page.getByTestId("calendar-entry");
+    await expect(entries).toHaveCount(0);
+    await expect(grid.getByText("5 AM", { exact: true })).toHaveCount(0);
+
+    await page.getByTestId("add-schedule-button").click();
+    const sheet = page.getByTestId("schedule-sheet");
+    await sheet.getByTestId("schedule-play").click();
+    await page.getByRole("option", { name: playlistName }).click();
+    await page.getByTestId("schedule-start").fill("05:00");
+    await page.getByTestId("schedule-end").fill("05:30");
+    await page.getByTestId("schedule-save").click();
+    await expect(sheet).toBeHidden();
+
+    await expect(grid.getByText("5 AM", { exact: true })).toBeVisible();
+    await expect(entries.first()).toBeVisible();
+
+    await entries.first().click();
+    await page.getByTestId("schedule-delete").click();
+    await expect(sheet).toBeHidden();
+    await expect(entries).toHaveCount(0);
+  });
 });
 
 test.describe("Calendar time zone", () => {
