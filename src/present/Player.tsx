@@ -2,7 +2,7 @@ import React from "react";
 import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { Close as CloseIcon, Fullscreen as FullscreenIcon, Pause as PauseIcon, PlayArrow as PlayIcon, SkipNext as NextIcon, SkipPrevious as PrevIcon } from "@mui/icons-material";
 import { DEFAULT_IMAGE_SECONDS, type EndBehavior, type PlaylistItem } from "../helpers";
-import { refreshItemUrl } from "./resolve";
+import { needsPlayableUrl, refreshItemUrl, resolvePlayableSrc } from "./resolve";
 
 interface Props {
   name: string;
@@ -17,6 +17,8 @@ interface Props {
 }
 
 const TICK = 200;
+
+const keyOf = (i: PlaylistItem) => (i.providerId || "") + (i.id || "") + (i.url || "");
 
 const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Box component="kbd" sx={{ px: 0.75, py: 0.25, mx: 0.25, border: "1px solid rgba(255,255,255,.4)", borderRadius: "4px", fontFamily: "inherit", fontSize: 12 }}>{children}</Box>
@@ -35,6 +37,8 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const hudTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const retried = React.useRef<Set<string>>(new Set());
+  const resolving = React.useRef<Set<string>>(new Set());
+  const objectUrls = React.useRef<string[]>([]);
 
   const paced = endBehavior === "teacherPaced" || endBehavior === "holdLast";
   const list = onFallback ? fallbackItems : items;
@@ -44,8 +48,23 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
   const imageMs = (item?.seconds || DEFAULT_IMAGE_SECONDS) * 1000;
   const timedVideo = isVideo && !!item?.loopVideo && !!item?.seconds;
   const durationMs = isVideo && !timedVideo ? videoDuration * 1000 : imageMs;
-  const itemKey = item ? (item.providerId || "") + (item.id || "") + (item.url || "") : "";
-  const src = item ? urls[itemKey] || item.url : "";
+  const itemKey = item ? keyOf(item) : "";
+  // Drive items wait for their playable link; the raw url never loads in a browser.
+  const srcOf = (i: PlaylistItem | null) => (i ? urls[keyOf(i)] || (needsPlayableUrl(i) ? "" : i.url || "") : "");
+  const src = srcOf(item);
+
+  const resolvePlayable = React.useCallback(async (i: PlaylistItem) => {
+    const key = keyOf(i);
+    if (resolving.current.has(key)) return;
+    resolving.current.add(key);
+    const fresh = await resolvePlayableSrc(i);
+    resolving.current.delete(key);
+    if (fresh?.startsWith("blob:")) objectUrls.current.push(fresh);
+    // Without a link, fall back to the raw url so the error path moves on.
+    setUrls((u) => ({ ...u, [key]: fresh || i.url || "" }));
+  }, []);
+
+  React.useEffect(() => () => { objectUrls.current.forEach((u) => URL.revokeObjectURL(u)); }, []);
 
   React.useEffect(() => {
     setIndex(0);
@@ -132,18 +151,29 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
   const handleMediaError = async () => {
     if (!item || retried.current.has(itemKey)) { advance(); return; }
     retried.current.add(itemKey);
+    // An expired drive link is re-resolved by file id instead of re-reading the folder, which returns the same raw url.
+    if (needsPlayableUrl(item)) {
+      setUrls((u) => { const next = { ...u }; delete next[itemKey]; return next; });
+      resolvePlayable(item);
+      return;
+    }
     const fresh = await refreshItemUrl(item);
     if (fresh) setUrls((u) => ({ ...u, [itemKey]: fresh }));
     else advance();
   };
 
   const nextItem = list.length > 1 ? list[(index + 1) % list.length] : null;
+  const nextSrc = srcOf(nextItem);
+
+  React.useEffect(() => {
+    [item, nextItem?.mediaType === "image" ? nextItem : null].forEach((i) => { if (i && needsPlayableUrl(i) && !urls[keyOf(i)]) resolvePlayable(i); });
+  }, [item, nextItem, urls, resolvePlayable]);
   const progress = durationMs > 0 ? Math.min(100, (elapsed / durationMs) * 100) : 0;
 
   return (
     <Box onMouseMove={showHud} onClick={showHud} sx={{ position: "fixed", inset: 0, bgcolor: "common.black", color: "common.white", cursor: hud ? "default" : "none", overflow: "hidden" }} data-testid="presenter">
-      {item && !isVideo && <Box component="img" key={src} src={src} alt="" onError={handleMediaError} sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
-      {item && isVideo && (
+      {item && !isVideo && src && <Box component="img" key={src} src={src} alt="" onError={handleMediaError} sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
+      {item && isVideo && src && (
         <Box
           component="video"
           key={src + ":" + cycle}
@@ -159,7 +189,7 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
           sx={{ width: "100%", height: "100%", objectFit: "contain" }}
         />
       )}
-      {nextItem?.mediaType === "image" && nextItem.url && <Box component="img" src={nextItem.url} alt="" sx={{ display: "none" }} />}
+      {nextItem?.mediaType === "image" && nextSrc && <Box component="img" src={nextSrc} alt="" sx={{ display: "none" }} />}
       {!item && (
         <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Typography sx={{ color: "rgba(255,255,255,.6)" }}>{message || "Nothing to play right now."}</Typography>

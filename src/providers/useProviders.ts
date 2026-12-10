@@ -50,6 +50,12 @@ export const getProviderPlaylist = async (providerId: string, path: string): Pro
   return Array.isArray(result) ? result : [];
 };
 
+/** Drive and OneDrive files need the church's login; the Api answers with a link a browser can load (plus a header for Drive). */
+export const getPlayableUrl = async (providerId: string, fileId: string): Promise<{ url: string; headers?: Record<string, string> } | null> => {
+  const result = await ApiHelper.post("/providerProxy/getPlayableUrl", { providerId, fileId }, "DoingApi");
+  return result?.url ? result : null;
+};
+
 const pathSegments = (path?: string | null) => (path || "").split("/").filter(Boolean);
 
 export const folderTitleKey = (providerId: string, path: string) => ["providerFolderTitle", providerId, "/" + pathSegments(path).join("/")];
