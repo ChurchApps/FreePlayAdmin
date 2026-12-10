@@ -39,7 +39,7 @@ interface DialogProps {
   initialProviderId?: string;
   title: string;
   onClose: () => void;
-  onSelectFolder?: (providerId: string, path: string, label: string) => void;
+  onSelectFolder?: (providerId: string, path: string, label: string, folderTitle: string) => void;
   onSelectFile?: (file: ContentFile, providerId: string, path: string) => void;
 }
 
@@ -80,7 +80,7 @@ export const ProviderBrowseDialog: React.FC<DialogProps> = ({ open, providers, i
       <DialogActions sx={{ px: 3, pb: 3 }}>
         <Button variant="outlined" onClick={onClose}>{onSelectFolder ? "Cancel" : "Close"}</Button>
         {onSelectFolder && (
-          <Button variant="contained" disabled={!browser.crumbs.length} onClick={() => onSelectFolder(browser.providerId, browser.currentPath, label)}>
+          <Button variant="contained" disabled={!browser.crumbs.length} onClick={() => onSelectFolder(browser.providerId, browser.currentPath, label, browser.crumbs[browser.crumbs.length - 1]?.title || "")}>
             Use this folder
           </Button>
         )}

@@ -1,6 +1,7 @@
 import { ApiHelper } from "@churchapps/apphelper";
 import { type PlaylistItem, type Playlist, type ScheduleEntry } from "../helpers";
-import { getProviderPlaylist } from "../providers/useProviders";
+import { folderTitleKey, getProviderPlaylist, lookupFolderTitle } from "../providers/useProviders";
+import { queryClient } from "../queryClient";
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i;
 
@@ -17,8 +18,12 @@ export const resolveTarget = async (entry: ScheduleEntry, playlists: Playlist[])
     return { name: feed?.planName || feed?.lessonName || "Current plan", items };
   }
   if (entry.targetType === "providerFolder" && entry.providerId && entry.providerPath) {
-    const files = await getProviderPlaylist(entry.providerId, entry.providerPath);
-    return { name: decodeURIComponent(entry.providerPath.split("/").filter(Boolean).pop() || "Provider folder"), items: fromFiles(files, entry.providerId, entry.providerPath) };
+    const { providerId, providerPath } = entry;
+    const [files, title] = await Promise.all([
+      getProviderPlaylist(providerId, providerPath),
+      queryClient.fetchQuery({ queryKey: folderTitleKey(providerId, providerPath), queryFn: () => lookupFolderTitle(providerId, providerPath), staleTime: 60 * 60 * 1000 }).catch(() => null)
+    ]);
+    return { name: title || decodeURIComponent(providerPath.split("/").filter(Boolean).pop() || "Provider folder"), items: fromFiles(files, entry.providerId, entry.providerPath) };
   }
   const playlist = playlists.find((p) => p.id === entry.targetId);
   return { name: playlist?.name || "Playlist", items: playlist?.items || [] };

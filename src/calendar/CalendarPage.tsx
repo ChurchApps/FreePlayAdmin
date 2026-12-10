@@ -9,7 +9,7 @@ import {
   TARGET_COLORS, describeTarget, expandEntries, formatWallDate, invalidate, isScheduled, keys, nowWall, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens,
   type ScheduleEntry, type ScreenGroup
 } from "../helpers";
-import { useProviders } from "../providers/useProviders";
+import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { screenGroupId } from "../screens/components/ScreenEditSheet";
 import { CalendarSheet } from "./CalendarSheet";
 import { ScheduleSheet } from "./ScheduleSheet";
@@ -69,7 +69,8 @@ export const CalendarPage: React.FC = () => {
   usePageTitle(group?.name);
   const entries = useGroupEntries(groupId || undefined).data || [];
   const defaultLoop = playlists.find((p) => p.id === group?.defaultPlaylistId);
-  const ctx = { playlists, planTypes, ministries, providers };
+  const folderTitles = useFolderTitles(entries, providers);
+  const ctx = { playlists, planTypes, ministries, providers, folderTitles };
   const followers = (id?: string) => screens.filter((s) => isScheduled(s) && screenGroupId(s) === id);
   const groupScreens = followers(groupId);
 

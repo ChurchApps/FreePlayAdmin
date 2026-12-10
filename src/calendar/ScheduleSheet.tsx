@@ -9,10 +9,12 @@ import { type GroupInterface } from "@churchapps/helpers";
 import { type ProviderInfo } from "@churchapps/content-providers";
 import { TextAction } from "../components/ui";
 import {
-  buildRule, folderLabel, formatWall, invalidateSchedule, parseRule, parseWall, planTypeLabel, wallDateKey, wallTimeKey,
+  buildRule, folderLabel, folderTitleMapKey, formatWall, invalidateSchedule, parseRule, parseWall, planTypeLabel, wallDateKey, wallTimeKey,
   type EndBehavior, type PlanTypeInterface, type Playlist, type ScheduleEntry
 } from "../helpers";
 import { ProviderBrowseDialog } from "../providers/ProviderBrowser";
+import { folderTitleKey, useFolderTitles } from "../providers/useProviders";
+import { queryClient } from "../queryClient";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -168,6 +170,8 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
   };
 
   const folderChip = form.target === FOLDER && form.providerPath;
+  const folderTitles = useFolderTitles([{ targetType: FOLDER, providerId: form.providerId, providerPath: form.providerPath }], providers);
+  const currentFolderLabel = folderLabel(providers, form.providerId, form.providerPath, folderTitles[folderTitleMapKey(form.providerId, form.providerPath)]);
 
   return (
     <>
@@ -180,7 +184,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
               {overlaps && <Chip color="warning" variant="outlined" icon={<WarningIcon />} label="Overlaps another event. The one that starts later wins." sx={{ alignSelf: "flex-start" }} />}
               <FormControl fullWidth margin="none">
                 <InputLabel id="schedule-play-label">Play</InputLabel>
-                <Select labelId="schedule-play-label" label="Play" value={form.target} onChange={(e) => handleTarget(e.target.value)} data-testid="schedule-play" renderValue={(v) => (v === FOLDER ? folderLabel(providers, form.providerId, form.providerPath) : v.startsWith("planType:") ? planTypeLabel(planTypes.find((p) => "planType:" + p.id === v) || {}, ministries) + " (current plan)" : playlists.find((p) => "playlist:" + p.id === v)?.name || "")}>
+                <Select labelId="schedule-play-label" label="Play" value={form.target} onChange={(e) => handleTarget(e.target.value)} data-testid="schedule-play" renderValue={(v) => (v === FOLDER ? currentFolderLabel : v.startsWith("planType:") ? planTypeLabel(planTypes.find((p) => "planType:" + p.id === v) || {}, ministries) + " (current plan)" : playlists.find((p) => "playlist:" + p.id === v)?.name || "")}>
                   <ListSubheader>Playlists</ListSubheader>
                   {playlists.length === 0 && <MenuItem disabled value="">No playlists yet</MenuItem>}
                   {playlists.map((p) => <MenuItem key={p.id} value={"playlist:" + p.id}>{p.name}</MenuItem>)}
@@ -193,7 +197,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
               </FormControl>
               {folderChip && (
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <Chip label={folderLabel(providers, form.providerId, form.providerPath)} />
+                  <Chip label={currentFolderLabel} />
                   <TextAction small onClick={() => setBrowsing(true)}>Change</TextAction>
                 </Stack>
               )}
@@ -252,7 +256,8 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
         initialProviderId={form.providerId || undefined}
         title="Choose a provider folder"
         onClose={() => setBrowsing(false)}
-        onSelectFolder={(providerId, path) => {
+        onSelectFolder={(providerId, path, _label, folderTitle) => {
+          if (folderTitle) queryClient.setQueryData(folderTitleKey(providerId, path), folderTitle);
           setForm((f) => ({ ...f, target: FOLDER, providerId, providerPath: path }));
           setBrowsing(false);
         }}
