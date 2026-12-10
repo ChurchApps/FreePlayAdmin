@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { ApiHelper } from "@churchapps/apphelper";
 import { getAvailableProviders, onProvidersChanged, type ContentFile, type ContentFolder, type ContentItem, type ProviderInfo } from "@churchapps/content-providers";
-import { ContentProviderAuthHelper, CustomProvidersHelper, FREEPLAY_PROVIDER_IDS, type ContentProviderAuthInterface } from "../helpers";
+import { ContentProviderAuthHelper, CustomProvidersHelper, FREEPLAY_PROVIDER_IDS, folderTitleMapKey, type ContentProviderAuthInterface } from "../helpers";
 
 export const LINKED_PROVIDERS_KEY = ["/contentProviderAuths/church", "DoingApi"];
 
@@ -48,6 +48,43 @@ export const browseProvider = async (providerId: string, path: string): Promise<
 export const getProviderPlaylist = async (providerId: string, path: string): Promise<ContentFile[]> => {
   const result = await ApiHelper.post("/providerProxy/getPlaylist", { providerId, path }, "DoingApi");
   return Array.isArray(result) ? result : [];
+};
+
+const pathSegments = (path?: string | null) => (path || "").split("/").filter(Boolean);
+
+export const folderTitleKey = (providerId: string, path: string) => ["providerFolderTitle", providerId, "/" + pathSegments(path).join("/")];
+
+/** A stored folder path ends in an id for some providers (Lessons.church); find its title by browsing the parent, as the Api does for the TV. */
+export const lookupFolderTitle = async (providerId: string, path: string): Promise<string | null> => {
+  const segments = pathSegments(path);
+  if (!providerId || !segments.length || providerId === "freeshow") return null;
+  const parentPath = segments.length > 1 ? "/" + segments.slice(0, -1).join("/") : "";
+  const normalized = "/" + segments.join("/");
+  try {
+    const items = await browseProvider(providerId, parentPath);
+    const folder = items.find((i) => i.type === "folder" && "/" + pathSegments(i.path).join("/") === normalized);
+    return folder?.title || null;
+  } catch {
+    return null;
+  }
+};
+
+/** Folder titles for the provider-folder entries, keyed by folderTitleMapKey. Missing while loading or when the lookup fails. */
+export const useFolderTitles = (entries: { targetType?: string; providerId?: string | null; providerPath?: string | null }[], providers: ProviderInfo[]) => {
+  const folders = useMemo(() => {
+    const seen = new Map<string, { providerId: string; path: string }>();
+    entries.forEach((e) => {
+      if (e.targetType !== "providerFolder" || !e.providerId || !e.providerPath) return;
+      const provider = providers.find((p) => p.id === e.providerId);
+      if (provider && isLanProvider(provider)) return;
+      seen.set(folderTitleMapKey(e.providerId, e.providerPath), { providerId: e.providerId, path: e.providerPath });
+    });
+    return [...seen.entries()];
+  }, [entries, providers]);
+  const results = useQueries({ queries: folders.map(([, f]) => ({ queryKey: folderTitleKey(f.providerId, f.path), queryFn: () => lookupFolderTitle(f.providerId, f.path), staleTime: 60 * 60 * 1000 })) });
+  const titles: Record<string, string> = {};
+  folders.forEach(([key], i) => { const t = results[i]?.data; if (t) titles[key] = t; });
+  return titles;
 };
 
 export interface Crumb { title: string; path: string; leaf?: boolean }

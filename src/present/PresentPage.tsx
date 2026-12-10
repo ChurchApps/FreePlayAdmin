@@ -5,7 +5,7 @@ import {
   activeOccurrence, describeTarget, expandEntries, formatWallDay, formatWallTime, keys, nowWall, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens,
   wallDateKey, type Playlist, type PlaylistItem
 } from "../helpers";
-import { useProviders } from "../providers/useProviders";
+import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { screenGroupId } from "../screens/components/ScreenEditSheet";
 import { Player } from "./Player";
 import { resolveTarget } from "./resolve";
@@ -74,7 +74,8 @@ export const PresentScreenPage: React.FC = () => {
   }, [segmentKey, playlists]);
 
   const fallback = playlists.find((p) => p.id === group?.defaultPlaylistId);
-  const ctx = { playlists, planTypes, ministries, providers };
+  const folderTitles = useFolderTitles(entries, providers);
+  const ctx = { playlists, planTypes, ministries, providers, folderTitles };
   const label = screen?.label || "this screen";
   const subtitle = `Following ${label}'s calendar` + (next ? ` · next: ${describeTarget(next.entry, ctx)} at ${formatWallTime(next.start)} ${formatWallDay(next.start)}` : "");
 

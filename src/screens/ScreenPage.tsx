@@ -9,7 +9,7 @@ import {
   activeOccurrence, describeTarget, expandEntries, formatBytes, formatLongDate, formatWallDay, formatWallTime, invalidate, isOnline, isScheduled, keys, missingCount, nowPlayingTitle, nowWall,
   parseDeviceInfo, relativeAgo, TARGET_KINDS, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens, type Screen
 } from "../helpers";
-import { useProviders } from "../providers/useProviders";
+import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { ModeBadge } from "./components/ScreenTable";
 import { ScreenEditSheet, screenGroupId } from "./components/ScreenEditSheet";
 import { unpairScreen } from "./components/pairing";
@@ -52,7 +52,8 @@ export const ScreenPage: React.FC = () => {
   const [toast, setToast] = React.useState("");
 
   const tz = useChurchTimeZone();
-  const ctx = { playlists, planTypes, ministries, providers };
+  const folderTitles = useFolderTitles(entries, providers);
+  const ctx = { playlists, planTypes, ministries, providers, folderTitles };
 
   const timeline = React.useMemo(() => {
     const now = nowWall(tz);
