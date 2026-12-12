@@ -11,7 +11,7 @@ import { CountChip } from "../components/ui";
 import { DEFAULT_IMAGE_SECONDS, formatDuration, formatLongDate, invalidate, keys, playlistSeconds, useScheduleEntries, useScreenGroups, type Playlist, type PlaylistItem } from "../helpers";
 import { BrowseGrid } from "../providers/BrowseGrid";
 import { BrowseCrumbs, ProviderLabel } from "../providers/ProviderBrowser";
-import { useBrowser, useProviders } from "../providers/useProviders";
+import { thumbnailKey, useBrowser, useFreshThumbnails, useProviders } from "../providers/useProviders";
 import { PlaylistItemRow } from "./PlaylistItemRow";
 import { duplicatePlaylist, playlistUsage } from "./playlistUsage";
 
@@ -46,6 +46,8 @@ export const PlaylistPage: React.FC = () => {
   const [name, setName] = React.useState("");
   const [items, setItems] = React.useState<PlaylistItem[]>([]);
   const [dirty, setDirty] = React.useState(false);
+  const freshThumbs = useFreshThumbnails(items);
+  const thumbOf = (item: PlaylistItem) => freshThumbs[thumbnailKey(item.providerId, item.id)] || item.thumbnail;
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
   const [renaming, setRenaming] = React.useState(false);
@@ -126,7 +128,7 @@ export const PlaylistPage: React.FC = () => {
   const total = playlistSeconds(items);
   const usage = playlistUsage(playlist, entries, groups);
   const isAdded = (file: ContentFile) => items.some((i) => i.id === file.id && i.providerId === browser.providerId);
-  const thumbs = items.filter((i) => i.thumbnail).slice(0, 3);
+  const thumbs = items.map(thumbOf).filter((t): t is string => !!t).slice(0, 3);
   const activeProvider = providers.find((p) => p.id === browser.providerId);
   const notAdded = browser.files.filter((f, i) => !isAdded(f) && browser.files.findIndex((x) => x.id === f.id) === i);
   const addAll = () => update([...items, ...notAdded.map((f) => toItem(f, browser.providerId, browser.currentPath))]);
@@ -136,7 +138,7 @@ export const PlaylistPage: React.FC = () => {
       <Box sx={{ position: "relative", width: 160, height: 90 + 12 }} aria-hidden>
         {[2, 1, 0].map((layer) => (
           <Box key={layer} sx={{ position: "absolute", left: layer * 8, top: (2 - layer) * 6, width: 144, height: 81, borderRadius: "6px", border: 1, borderColor: "divider", overflow: "hidden", bgcolor: layer === 0 ? "var(--b1-chip)" : "var(--b1-wash)" }}>
-            {thumbs[layer] && <Box component="img" src={thumbs[layer].thumbnail} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
+            {thumbs[layer] && <Box component="img" key={thumbs[layer]} src={thumbs[layer]} alt="" onError={(e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.style.display = "none"; }} sx={{ width: "100%", height: "100%", objectFit: "contain" }} />}
           </Box>
         ))}
       </Box>
@@ -198,6 +200,7 @@ export const PlaylistPage: React.FC = () => {
                         <PlaylistItemRow
                           key={(item.providerId || "") + (item.id || "") + i}
                           item={item}
+                          thumbnail={thumbOf(item)}
                           index={i}
                           provider={providers.find((p) => p.id === item.providerId)}
                           onMove={move}

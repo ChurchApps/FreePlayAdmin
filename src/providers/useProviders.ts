@@ -50,6 +50,26 @@ export const getProviderPlaylist = async (providerId: string, path: string): Pro
   return Array.isArray(result) ? result : [];
 };
 
+const EXPIRING_THUMBNAIL_PROVIDERS = ["googledrive", "onedrive"];
+
+export const thumbnailKey = (providerId?: string, fileId?: string) => (providerId || "") + "|" + (fileId || "");
+
+/** Drive and OneDrive thumbnail links expire after a few hours, so re-read each item's folder and use the current thumbnails, keyed by thumbnailKey. */
+export const useFreshThumbnails = (items: { id?: string; providerId?: string; providerPath?: string }[]) => {
+  const folders = useMemo(() => {
+    const seen = new Map<string, { providerId: string; path: string }>();
+    items.forEach((i) => {
+      if (!i.id || !i.providerId || !i.providerPath || !EXPIRING_THUMBNAIL_PROVIDERS.includes(i.providerId)) return;
+      seen.set(i.providerId + "|" + i.providerPath, { providerId: i.providerId, path: i.providerPath });
+    });
+    return [...seen.values()];
+  }, [items]);
+  const results = useQueries({ queries: folders.map((f) => ({ queryKey: ["providerPlaylist", f.providerId, f.path], queryFn: () => getProviderPlaylist(f.providerId, f.path), staleTime: 30 * 60 * 1000, retry: false })) });
+  const thumbs: Record<string, string> = {};
+  folders.forEach((f, idx) => { (results[idx]?.data || []).forEach((file) => { if (file.thumbnail) thumbs[thumbnailKey(f.providerId, file.id)] = file.thumbnail; }); });
+  return thumbs;
+};
+
 /** Drive and OneDrive files need the church's login; the Api answers with a link a browser can load (plus a header for Drive). */
 export const getPlayableUrl = async (providerId: string, fileId: string): Promise<{ url: string; headers?: Record<string, string> } | null> => {
   const result = await ApiHelper.post("/providerProxy/getPlayableUrl", { providerId, fileId }, "DoingApi");
