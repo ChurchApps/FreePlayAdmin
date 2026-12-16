@@ -1,6 +1,27 @@
 import { playlistsTest as test, expect } from "./helpers/test-fixtures";
 
 test.describe("Playlists", () => {
+  test.beforeEach(async ({ page }) => {
+    if (process.env.LESSONS_LIVE_CATALOG === "1") return;
+
+    // Exercise browsing and playlist persistence using a stable Lessons catalog.
+    const thumbnail = "/images/logo-icon.png";
+    const folder = { type: "folder", id: "e2e-lesson", title: "Sample lesson", path: "/e2e-lesson", thumbnail };
+    const files = ["Opening", "Closing"].map((title) => ({
+      type: "file",
+      id: title.toLowerCase(),
+      title,
+      mediaType: "image",
+      url: thumbnail,
+      thumbnail
+    }));
+    await page.route("**/providerProxy/browse", async (route) => {
+      const { providerId, path } = route.request().postDataJSON();
+      if (providerId !== "lessonschurch") return route.fallback();
+      await route.fulfill({ json: path === folder.path ? files : path ? [] : [folder] });
+    });
+  });
+
   test("create a playlist, add a Lessons.church item, save and reopen", async ({ page }) => {
     const name = "E2E Playlist " + Date.now();
 

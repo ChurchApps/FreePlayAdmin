@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { providersTest as test, expect } from "./helpers/test-fixtures";
 
 test.describe("Providers", () => {
@@ -20,6 +21,10 @@ test.describe("Providers", () => {
   });
 
   test("provider logos sit on a white tile", async ({ page }) => {
+    // The tile's color is independent of the external logo host.
+    await page.route("https://lessons.church/images/logo.png", (route) =>
+      route.fulfill({ path: fileURLToPath(new URL("../public/images/logo-icon.png", import.meta.url)) }));
+    await page.reload();
     const logo = page.getByTestId("provider-row-lessonschurch").locator("img").first();
     await expect(logo).toBeVisible();
     const tileBg = await logo.evaluate((img) => getComputedStyle(img.parentElement as HTMLElement).backgroundColor);

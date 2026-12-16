@@ -15,3 +15,5 @@ REACT_APP_STAGE=demo REACT_APP_API_BASE=https://api.demo.churchapps.org yarn vit
 yarn vite preview --port 4105 &
 SMOKE_BASE_URL=http://localhost:4105 SMOKE_EMAIL=demo@b1.church SMOKE_PASSWORD=password SMOKE_CHURCH="Grace Community Church" yarn test:smoke
 ```
+
+The playlist editor specs use a local Lessons.church catalog fixture by default. Set `LESSONS_LIVE_CATALOG=1` when running `yarn test tests/playlists.spec.ts` against a local Api configured with a reachable Lessons API to exercise the live catalog.
