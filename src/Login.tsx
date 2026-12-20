@@ -24,8 +24,17 @@ export const Login: React.FC = () => {
   const fromUrl = fromLocation ? fromLocation.pathname + (fromLocation.search || "") : null;
   const returnUrl = search.get("returnUrl") || fromUrl || "/screens";
 
-  const jwt = search.get("jwt") || cookies.jwt || "";
+  // Sign-in links carry the token in the hash (#jwt=), which LoginPage reads and clears.
+  // A token in the query string would stay in history and logs and could sign a visitor into someone else's account.
+  const jwt = cookies.jwt || "";
   const auth = search.get("auth") || "";
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("jwt")) return;
+    params.delete("jwt");
+    window.history.replaceState(window.history.state, "", window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash);
+  }, []);
 
   return (
     <Box id="login-page" sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}>
