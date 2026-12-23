@@ -9,7 +9,7 @@ import { type GroupInterface } from "@churchapps/helpers";
 import { type ProviderInfo } from "@churchapps/content-providers";
 import { TextAction } from "../components/ui";
 import {
-  buildRule, folderLabel, folderTitleMapKey, formatWall, invalidateSchedule, parseRule, parseWall, planTypeLabel, wallDateKey, wallTimeKey,
+  buildRule, folderLabel, folderTitleMapKey, formatWall, formatWallDate, invalidateSchedule, parseRule, parseWall, planTypeLabel, wallDateKey, wallTimeKey, withoutWeek,
   type EndBehavior, type PlanTypeInterface, type Playlist, type ScheduleEntry
 } from "../helpers";
 import { ProviderBrowseDialog } from "../providers/ProviderBrowser";
@@ -23,6 +23,8 @@ const FOLDER = "providerFolder";
 interface Props {
   open: boolean;
   entry: ScheduleEntry | null;
+  /** Start of the week's event that was clicked; a repeating entry is one record for every week. */
+  occurrence?: Date;
   initial?: { day: Date; minutes: number };
   screenGroupId: string;
   calendarName: string;
@@ -90,16 +92,19 @@ const initialState = (entry: ScheduleEntry | null, today: Date, playlists: Playl
   };
 };
 
-export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGroupId, calendarName, today, playlists, planTypes, ministries, providers, browsable, overlaps, onClose }) => {
+export const ScheduleSheet: React.FC<Props> = ({ open, entry, occurrence, initial, screenGroupId, calendarName, today, playlists, planTypes, ministries, providers, browsable, overlaps, onClose }) => {
   const [form, setForm] = React.useState<FormState>(() => initialState(entry, today, playlists, initial));
   const [browsing, setBrowsing] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [asking, setAsking] = React.useState<"save" | "delete" | null>(null);
+  const repeats = !!entry?.id && !!entry.recurrenceRule && !!occurrence;
 
   React.useEffect(() => {
     if (!open) return;
     setForm(initialState(entry, today, playlists, initial));
     setError("");
+    setAsking(null);
   }, [open, entry, initial]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -122,16 +127,27 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
     return "";
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  // A change to what plays or when can be for one week; a change to how it repeats is always for the whole event.
+  const canChangeOneWeek = () => {
+    if (!repeats) return false;
+    const before = initialState(entry, today, playlists, initial);
+    const changed = (fields: (keyof FormState)[]) => fields.some((k) => JSON.stringify(form[k]) !== JSON.stringify(before[k]));
+    return changed(["target", "providerId", "providerPath", "startTime", "endTime", "endBehavior"]) && !changed(["days", "oneTime", "starts", "endsOn", "until"]);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const problem = validate();
     if (problem) { setError(problem); return; }
-    const day = form.oneTime ? form.date : form.starts;
+    if (canChangeOneWeek()) setAsking("save"); else save(false);
+  };
+
+  const buildRecord = (day: string): ScheduleEntry => {
     const start = parseWall(`${day}T${form.startTime}:00`)!;
     const end = parseWall(`${day}T${form.endTime}:00`)!;
     if (end <= start) end.setUTCDate(end.getUTCDate() + 1);
     const [targetType, targetId] = form.target === FOLDER ? [FOLDER, null] : form.target.split(":");
-    const record: ScheduleEntry = {
+    return {
       ...(entry?.id ? entry : {}),
       screenGroupId,
       targetType: targetType as ScheduleEntry["targetType"],
@@ -144,30 +160,36 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
       endBehavior: form.endBehavior,
       enabled: entry?.enabled ?? true
     };
+  };
+
+  const run = async (action: () => Promise<unknown>, failure: string) => {
+    setAsking(null);
     setSaving(true);
     setError("");
     try {
-      await ApiHelper.post("/scheduleEntries", [record], "DoingApi");
+      await action();
       await invalidateSchedule();
       onClose();
     } catch {
-      setError("Couldn't save this event. Please try again.");
+      setError(failure);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!entry?.id) return;
-    setSaving(true);
-    try {
-      await ApiHelper.delete("/scheduleEntries/" + entry.id, "DoingApi");
-      await invalidateSchedule();
-      onClose();
-    } finally {
-      setSaving(false);
-    }
+  const save = (thisWeek: boolean) => {
+    const records = thisWeek
+      ? [withoutWeek(entry!, occurrence!), { ...buildRecord(wallDateKey(occurrence!)), id: undefined, recurrenceRule: null, exceptionDates: undefined }]
+      : [buildRecord(form.oneTime ? form.date : form.starts)];
+    return run(() => ApiHelper.post("/scheduleEntries", records, "DoingApi"), "Couldn't save this event. Please try again.");
   };
+
+  const remove = (thisWeek: boolean) => run(
+    () => (thisWeek ? ApiHelper.post("/scheduleEntries", [withoutWeek(entry!, occurrence!)], "DoingApi") : ApiHelper.delete("/scheduleEntries/" + entry!.id, "DoingApi")),
+    "Couldn't delete this event. Please try again."
+  );
+
+  const answer = (thisWeek: boolean) => (asking === "delete" ? remove(thisWeek) : save(thisWeek));
 
   const folderChip = form.target === FOLDER && form.providerPath;
   const folderTitles = useFolderTitles([{ targetType: FOLDER, providerId: form.providerId, providerPath: form.providerPath }], providers);
@@ -176,7 +198,7 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
   return (
     <>
       <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm" aria-labelledby="schedule-sheet-title">
-        <form onSubmit={handleSave} noValidate data-testid="schedule-sheet">
+        <form onSubmit={handleSubmit} noValidate data-testid="schedule-sheet">
           <DialogTitle id="schedule-sheet-title">{(entry?.id ? "Edit event" : "Add event") + (calendarName ? " · " + calendarName : "")}</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
@@ -244,11 +266,24 @@ export const ScheduleSheet: React.FC<Props> = ({ open, entry, initial, screenGro
             </Stack>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 3 }}>
-            {entry?.id && <Box sx={{ mr: "auto" }}><TextAction onClick={handleDelete} disabled={saving} data-testid="schedule-delete">Delete</TextAction></Box>}
+            {entry?.id && <Box sx={{ mr: "auto" }}><TextAction onClick={() => (repeats ? setAsking("delete") : remove(false))} disabled={saving} data-testid="schedule-delete">Delete</TextAction></Box>}
             <Button variant="outlined" onClick={onClose} disabled={saving}>Cancel</Button>
             <Button variant="contained" type="submit" disabled={saving} data-testid="schedule-save">{saving ? "Saving…" : "Save"}</Button>
           </DialogActions>
         </form>
+      </Dialog>
+      <Dialog open={open && !!asking} onClose={() => setAsking(null)} fullWidth maxWidth="xs" aria-labelledby="schedule-repeat-title" data-testid="schedule-repeat-dialog">
+        <DialogTitle id="schedule-repeat-title">{asking === "delete" ? "Delete repeating event" : "Change repeating event"}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2">
+            {`This event repeats every week. ${asking === "delete" ? "Delete" : "Change"} it for ${occurrence ? formatWallDate(occurrence) : "this week"} only, or for every week?`}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3, flexWrap: "wrap", rowGap: 1 }}>
+          <Box sx={{ mr: "auto" }}><TextAction onClick={() => setAsking(null)}>Cancel</TextAction></Box>
+          <Button variant="outlined" onClick={() => answer(false)} data-testid="schedule-every-week">Every week</Button>
+          <Button variant="contained" onClick={() => answer(true)} data-testid="schedule-this-week">This week only</Button>
+        </DialogActions>
       </Dialog>
       <ProviderBrowseDialog
         open={browsing}

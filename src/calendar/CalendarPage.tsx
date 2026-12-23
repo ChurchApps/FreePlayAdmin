@@ -45,6 +45,7 @@ export const CalendarPage: React.FC = () => {
   const today = React.useMemo(() => nowWall(tz), [tz]);
   const [weekStart, setWeekStart] = React.useState(() => mondayOf(nowWall(tz)));
   const [sheetEntry, setSheetEntry] = React.useState<ScheduleEntry | null>(null);
+  const [sheetWeek, setSheetWeek] = React.useState<Date | undefined>();
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [sheetInitial, setSheetInitial] = React.useState<{ day: Date; minutes: number } | undefined>();
   const [editingCalendar, setEditingCalendar] = React.useState<ScreenGroup | null>(null);
@@ -201,7 +202,7 @@ export const CalendarPage: React.FC = () => {
                   occurrences={occurrences}
                   hasDefaultLoop={!!defaultLoop}
                   describe={(e) => describeTarget(e, ctx)}
-                  onSelect={(e) => { setSheetEntry(e); setSheetOpen(true); }}
+                  onSelect={(o) => { setSheetEntry(o.entry); setSheetWeek(o.start); setSheetOpen(true); }}
                   onEmptyClick={(day, minutes) => openAdd({ day, minutes })}
                 />
               </Box>
@@ -213,6 +214,7 @@ export const CalendarPage: React.FC = () => {
         <ScheduleSheet
           open={sheetOpen}
           entry={sheetEntry}
+          occurrence={sheetWeek}
           initial={sheetInitial}
           screenGroupId={group.id || ""}
           calendarName={group.name || ""}

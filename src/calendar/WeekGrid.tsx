@@ -26,7 +26,7 @@ interface Props {
   occurrences: Occurrence[];
   hasDefaultLoop: boolean;
   describe: (entry: ScheduleEntry) => string;
-  onSelect: (entry: ScheduleEntry) => void;
+  onSelect: (occurrence: Occurrence) => void;
   onEmptyClick: (day: Date, minutes: number) => void;
 }
 
@@ -93,7 +93,7 @@ export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDe
               return (
                 <ButtonBase
                   key={(o.entry.id || "") + o.start.getTime()}
-                  onClick={(e) => { e.stopPropagation(); onSelect(o.entry); }}
+                  onClick={(e) => { e.stopPropagation(); onSelect(o); }}
                   data-testid="calendar-entry"
                   sx={{ position: "absolute", left: 3, right: 3, top: top + 1, height: height - 2, zIndex: 2, display: "block", textAlign: "left", overflow: "hidden", borderRadius: "4px", px: 0.75, py: 0.25, color: "#FFF", bgcolor: TARGET_COLORS[o.entry.targetType || "playlist"], boxShadow: "0 0 0 1px var(--b1-surface)" }}>
                   <Typography sx={{ fontSize: 12, fontWeight: 600, lineHeight: "16px" }} noWrap>{describe(o.entry)}</Typography>

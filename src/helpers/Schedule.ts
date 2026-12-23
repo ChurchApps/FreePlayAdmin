@@ -94,6 +94,9 @@ export const parseRule = (rule?: string): RuleParts | null => {
   };
 };
 
+// Takes one week out of a repeating event. `start` is that week's start; the full time keeps the date from shifting in the Api's time zone.
+export const withoutWeek = (entry: ScheduleEntry, start: Date): ScheduleEntry => ({ ...entry, exceptionDates: [...(entry.exceptionDates || []), formatWall(start)] });
+
 export const buildRule = (days: number[], until?: string) => {
   const sorted = [...days].sort((a, b) => a - b);
   let rule = "FREQ=WEEKLY;BYDAY=" + sorted.map((d) => DAY_CODES[d]).join(",");
