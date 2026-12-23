@@ -79,6 +79,19 @@ export const activeOccurrence = (occurrences: Occurrence[], at: Date): Occurrenc
   return best;
 };
 
+export const occurrenceKey = (o: Occurrence) => (o.entry.id || "") + ":" + o.start.getTime();
+
+export const isPaced = (behavior?: string) => behavior === "teacherPaced" || behavior === "holdLast";
+
+// What to present now. Like the TV, a teacher paced lesson already on screen stays past its end time until its last item is done.
+export const occurrenceToPresent = (occurrences: Occurrence[], at: Date, onScreen: Occurrence | null, done: boolean): Occurrence | null => {
+  if (onScreen && !done && onScreen.start <= at) {
+    const current = occurrences.find((o) => occurrenceKey(o) === occurrenceKey(onScreen)) || onScreen;
+    if (isPaced(current.entry.endBehavior)) return current;
+  }
+  return activeOccurrence(occurrences, at);
+};
+
 export interface RuleParts {
   days: number[];
   until?: string;

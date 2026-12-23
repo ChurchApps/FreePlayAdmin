@@ -2,8 +2,8 @@ import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  activeOccurrence, describeTarget, expandEntries, formatWallDay, formatWallTime, keys, nowWall, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens,
-  wallDateKey, type Playlist, type PlaylistItem
+  describeTarget, expandEntries, formatWallDay, formatWallTime, keys, nowWall, occurrenceKey, occurrenceToPresent, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens,
+  wallDateKey, type Occurrence, type Playlist, type PlaylistItem
 } from "../helpers";
 import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { screenGroupId } from "../screens/components/ScreenEditSheet";
@@ -35,6 +35,7 @@ export const PresentPlaylistPage: React.FC = () => {
 };
 
 const HOUR = 3600000;
+const RETRY_MS = 30000;
 
 export const PresentScreenPage: React.FC = () => {
   const { deviceId = "" } = useParams();
@@ -46,32 +47,59 @@ export const PresentScreenPage: React.FC = () => {
   const group = (useScreenGroups().data || []).find((g) => g.id === groupId);
   const entries = useGroupEntries(groupId || undefined).data || [];
   const playlists = usePlaylists().data || [];
-  const planTypes = usePlanTypes().data || [];
+  const planTypesQuery = usePlanTypes();
+  const planTypes = planTypesQuery.data || [];
   const ministries = useMinistries().data || [];
   const { all: providers } = useProviders();
 
-  const [now, setNow] = React.useState(() => nowWall(tz));
-  const [resolved, setResolved] = React.useState<{ key: string; name: string; items: PlaylistItem[] } | null>(null);
+  const [at, setAt] = React.useState(() => new Date());
+  const now = nowWall(tz, at);
+  const [resolved, setResolved] = React.useState<{ key: string; name: string; items: PlaylistItem[]; failed?: boolean } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
+  // The event on screen, with the zone it was picked in: until the church's zone loads, the pick can be wrong.
+  const [onScreen, setOnScreen] = React.useState<{ occurrence: Occurrence; tz: string } | null>(null);
+  const [doneKey, setDoneKey] = React.useState("");
 
   React.useEffect(() => {
-    const t = setInterval(() => setNow(nowWall(tz)), 1000);
+    const t = setInterval(() => setAt(new Date()), 1000);
     return () => clearInterval(t);
-  }, [tz]);
+  }, []);
 
   const hourKey = wallDateKey(now) + now.getUTCHours();
   const occurrences = React.useMemo(() => expandEntries(entries, new Date(now.getTime() - 24 * HOUR), new Date(now.getTime() + 48 * HOUR)), [entries, hourKey]);
-  const active = activeOccurrence(occurrences, now);
-  const segmentKey = active ? (active.entry.id || "") + ":" + active.start.getTime() : "fallback";
+  const kept = onScreen?.tz === tz ? onScreen.occurrence : null;
+  const active = occurrenceToPresent(occurrences, now, kept, !!kept && occurrenceKey(kept) === doneKey);
+  const segmentKey = active ? occurrenceKey(active) : "fallback";
   const next = occurrences.find((o) => o.start > now && o !== active);
 
+  // Only reload when what the event plays from changes, so an unrelated edit doesn't restart the lesson.
+  const content = active?.entry.targetType === "playlist" ? playlists : active?.entry.targetType === "planType" ? planTypes.find((p) => p.id === active.entry.targetId)?.ministryId : null;
+
+  // The plan's ministry decides whose provider login is used.
+  const waiting = active?.entry.targetType === "planType" && !planTypesQuery.isFetched;
+
   React.useEffect(() => {
-    if (!active) return;
+    if (!active || waiting) return;
     let cancelled = false;
-    resolveTarget(active.entry, playlists)
+    resolveTarget(active.entry, playlists, planTypes)
       .then((r) => { if (!cancelled) setResolved({ key: segmentKey, ...r }); })
-      .catch(() => { if (!cancelled) setResolved({ key: segmentKey, name: "Unavailable", items: [] }); });
+      .catch(() => { if (!cancelled) setResolved({ key: segmentKey, name: "Unavailable", items: [], failed: true }); });
     return () => { cancelled = true; };
-  }, [segmentKey, playlists]);
+  }, [segmentKey, content, waiting, attempt]);
+
+  const ready = !!active && resolved?.key === segmentKey;
+  const playing = ready && resolved.items.length > 0;
+
+  React.useEffect(() => { setOnScreen(playing && active ? { occurrence: active, tz } : null); }, [playing, segmentKey, tz]);
+
+  // An outage or a plan that isn't filled in yet: keep looking instead of staying blank for the whole event.
+  React.useEffect(() => {
+    if (!ready || playing) return;
+    const t = setTimeout(() => setAttempt((a) => a + 1), RETRY_MS);
+    return () => clearTimeout(t);
+  }, [ready, playing, attempt, resolved]);
+
+  const onDone = React.useCallback((done: boolean) => setDoneKey(done ? segmentKey : ""), [segmentKey]);
 
   const fallback = playlists.find((p) => p.id === group?.defaultPlaylistId);
   const folderTitles = useFolderTitles(entries, providers);
@@ -84,17 +112,17 @@ export const PresentScreenPage: React.FC = () => {
   }
 
   if (active) {
-    const ready = resolved?.key === segmentKey;
     return (
       <Player
-        name={ready ? resolved.name : describeTarget(active.entry, ctx)}
+        name={ready && !resolved.failed ? resolved.name : describeTarget(active.entry, ctx)}
         items={ready ? resolved.items : []}
         endBehavior={active.entry.endBehavior}
         fallbackName={fallback?.name}
         fallbackItems={fallback?.items || []}
         segmentKey={segmentKey + (ready ? ":ready" : "")}
         subtitle={subtitle}
-        message={ready ? "Nothing to play for this schedule." : "Loading…"}
+        message={!ready ? "Loading…" : resolved.failed ? "Can't connect to load this event. Trying again…" : "Nothing to play for this schedule."}
+        onDone={onDone}
         onExit={onExit}
       />
     );
