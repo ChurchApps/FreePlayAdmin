@@ -1,8 +1,9 @@
 import React from "react";
 import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { Close as CloseIcon, Fullscreen as FullscreenIcon, Pause as PauseIcon, PlayArrow as PlayIcon, SkipNext as NextIcon, SkipPrevious as PrevIcon } from "@mui/icons-material";
-import { DEFAULT_IMAGE_SECONDS, type EndBehavior, type PlaylistItem } from "../helpers";
+import { DEFAULT_IMAGE_SECONDS, isPaced, type EndBehavior, type PlaylistItem } from "../helpers";
 import { needsPlayableUrl, refreshItemUrl, resolvePlayableSrc } from "./resolve";
+import { useWakeLock } from "./useWakeLock";
 
 interface Props {
   name: string;
@@ -13,6 +14,8 @@ interface Props {
   segmentKey: string;
   subtitle?: string;
   message?: string;
+  /** Called with true once the last item of a teacher paced lesson is done, and false when it is playing again. */
+  onDone?: (done: boolean) => void;
   onExit: () => void;
 }
 
@@ -24,7 +27,8 @@ const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Box component="kbd" sx={{ px: 0.75, py: 0.25, mx: 0.25, border: "1px solid rgba(255,255,255,.4)", borderRadius: "4px", fontFamily: "inherit", fontSize: 12 }}>{children}</Box>
 );
 
-export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fallbackName, fallbackItems = [], segmentKey, subtitle, message, onExit }) => {
+export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fallbackName, fallbackItems = [], segmentKey, subtitle, message, onDone, onExit }) => {
+  useWakeLock();
   const [index, setIndex] = React.useState(0);
   const [onFallback, setOnFallback] = React.useState(false);
   const [held, setHeld] = React.useState(false);
@@ -40,7 +44,7 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
   const resolving = React.useRef<Set<string>>(new Set());
   const objectUrls = React.useRef<string[]>([]);
 
-  const paced = endBehavior === "teacherPaced" || endBehavior === "holdLast";
+  const paced = isPaced(endBehavior);
   const list = onFallback ? fallbackItems : items;
   const listName = onFallback ? fallbackName || name : name;
   const item = list.length ? list[Math.min(index, list.length - 1)] : null;
@@ -77,6 +81,8 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
     setElapsed(0);
     setVideoDuration(0);
   }, [index, onFallback, itemKey]);
+
+  React.useEffect(() => { onDone?.(held); }, [held, onDone]);
 
   const advance = React.useCallback((manual = false) => {
     setHeld(false);

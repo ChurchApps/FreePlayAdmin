@@ -1,7 +1,8 @@
 import { ApiHelper } from "@churchapps/apphelper";
-import { type PlaylistItem, type Playlist, type ScheduleEntry } from "../helpers";
+import { type PlanTypeInterface, type PlaylistItem, type Playlist, type ScheduleEntry } from "../helpers";
 import { folderTitleKey, getPlayableUrl, getProviderPlaylist, lookupFolderTitle } from "../providers/useProviders";
 import { queryClient } from "../queryClient";
+import { mergePlanMessages, providerItems, type PlanItem, type SignageFile, type SignageMessage } from "./planFeed";
 
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i;
 
@@ -11,12 +12,34 @@ const fromFiles = (files: { id?: string; title?: string; name?: string; url?: st
   .filter((f) => f.url)
   .map((f) => ({ id: f.id, title: f.title || f.name, url: f.url, mediaType: f.mediaType || guessMediaType(f.url), seconds: f.seconds, loopVideo: f.loopVideo, thumbnail: f.thumbnail, providerId, providerPath }));
 
-export const resolveTarget = async (entry: ScheduleEntry, playlists: Playlist[]): Promise<{ name: string; items: PlaylistItem[] }> => {
-  if (entry.targetType === "planType" && entry.targetId) {
-    const feed = await ApiHelper.getAnonymous("/planFeed/signage/" + entry.targetId, "DoingApi");
-    const items = (feed?.messages || []).flatMap((m: { name?: string; files?: { url: string; seconds?: number; loopVideo?: boolean; name?: string }[] }) => fromFiles((m.files || []).map((f) => ({ ...f, name: f.name || m.name }))));
-    return { name: feed?.planName || feed?.lessonName || "Current plan", items };
+// The signage feed is public, so it leaves out media that needs the church's provider login (GO Curriculum and the like).
+// The TV gets that media through its own sign-in; look it up here with the user's.
+const resolvePlanType = async (planTypeId: string, ministryId?: string): Promise<{ name: string; items: PlaylistItem[] }> => {
+  // Play what loads; a failed lookup only matters when it leaves nothing to play.
+  let error: unknown = null;
+  const attempt = <T>(work: Promise<T>): Promise<T | null> => work.catch((e) => { error = e; return null; });
+  const [feed, plan] = await Promise.all([
+    attempt(ApiHelper.getAnonymous("/planFeed/signage/" + planTypeId, "DoingApi")),
+    attempt(ApiHelper.get("/plans/public/current/" + planTypeId, "DoingApi"))
+  ]);
+  const name = feed?.planName || plan?.name || feed?.lessonName || "Current plan";
+  let messages: SignageMessage[] = feed?.messages || [];
+  let lesson: PlaylistItem[] = [];
+  if (plan?.id) {
+    const tree: PlanItem[] = (await attempt(ApiHelper.get("/planItems/plan/" + plan.id, "DoingApi"))) || [];
+    const files = await providerItems(tree, (providerId, path) => attempt(ApiHelper.post("/providerProxy/getInstructions", { providerId, path, ministryId }, "DoingApi")));
+    if (files.size > 0) messages = mergePlanMessages(tree, files, messages);
+    if (messages.length === 0 && plan.providerId && plan.providerPlanId && plan.providerId !== "lessonschurch") {
+      lesson = fromFiles((await attempt(getProviderPlaylist(plan.providerId, plan.providerPlanId, ministryId))) || [], plan.providerId, plan.providerPlanId);
+    }
   }
+  const items = [...messages.flatMap((m) => m.files.flatMap((f: SignageFile) => fromFiles([{ ...f, id: f.fileId, name: f.name || m.name }], f.providerId, f.providerPath))), ...lesson];
+  if (items.length === 0 && error) throw error;
+  return { name, items: items.map((i) => (i.providerId ? { ...i, ministryId } : i)) };
+};
+
+export const resolveTarget = async (entry: ScheduleEntry, playlists: Playlist[], planTypes: PlanTypeInterface[]): Promise<{ name: string; items: PlaylistItem[] }> => {
+  if (entry.targetType === "planType" && entry.targetId) return resolvePlanType(entry.targetId, planTypes.find((p) => p.id === entry.targetId)?.ministryId);
   if (entry.targetType === "providerFolder" && entry.providerId && entry.providerPath) {
     const { providerId, providerPath } = entry;
     const [files, title] = await Promise.all([
@@ -33,7 +56,7 @@ export const resolveTarget = async (entry: ScheduleEntry, playlists: Playlist[])
 export const refreshItemUrl = async (item: PlaylistItem): Promise<string | null> => {
   if (!item.providerId || !item.providerPath) return null;
   try {
-    const files = await getProviderPlaylist(item.providerId, item.providerPath);
+    const files = await getProviderPlaylist(item.providerId, item.providerPath, item.ministryId);
     const match = files.find((f) => f.id === item.id) || files.find((f) => f.title === item.title);
     return match?.url && match.url !== item.url ? match.url : null;
   } catch {
@@ -49,7 +72,7 @@ export const needsPlayableUrl = (item?: PlaylistItem | null) => !!item?.id && DI
 /** A url the browser can play: OneDrive's pre-signed link, or the Drive file fetched with its header into an object url (caller revokes blob: urls). */
 export const resolvePlayableSrc = async (item: PlaylistItem): Promise<string | null> => {
   try {
-    const link = await getPlayableUrl(item.providerId || "", item.id || "");
+    const link = await getPlayableUrl(item.providerId || "", item.id || "", item.ministryId);
     if (!link) return null;
     if (!link.headers) return link.url;
     const res = await fetch(link.url, { headers: link.headers });

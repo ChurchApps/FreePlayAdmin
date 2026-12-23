@@ -45,8 +45,8 @@ export const browseProvider = async (providerId: string, path: string): Promise<
   return Array.isArray(result) ? result : [];
 };
 
-export const getProviderPlaylist = async (providerId: string, path: string): Promise<ContentFile[]> => {
-  const result = await ApiHelper.post("/providerProxy/getPlaylist", { providerId, path }, "DoingApi");
+export const getProviderPlaylist = async (providerId: string, path: string, ministryId?: string): Promise<ContentFile[]> => {
+  const result = await ApiHelper.post("/providerProxy/getPlaylist", { providerId, path, ministryId }, "DoingApi");
   return Array.isArray(result) ? result : [];
 };
 
@@ -71,8 +71,8 @@ export const useFreshThumbnails = (items: { id?: string; providerId?: string; pr
 };
 
 /** Drive and OneDrive files need the church's login; the Api answers with a link a browser can load (plus a header for Drive). */
-export const getPlayableUrl = async (providerId: string, fileId: string): Promise<{ url: string; headers?: Record<string, string> } | null> => {
-  const result = await ApiHelper.post("/providerProxy/getPlayableUrl", { providerId, fileId }, "DoingApi");
+export const getPlayableUrl = async (providerId: string, fileId: string, ministryId?: string): Promise<{ url: string; headers?: Record<string, string> } | null> => {
+  const result = await ApiHelper.post("/providerProxy/getPlayableUrl", { providerId, fileId, ministryId }, "DoingApi");
   return result?.url ? result : null;
 };
 

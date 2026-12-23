@@ -10,6 +10,8 @@ export interface PlaylistItem {
   loopVideo?: boolean;
   providerId?: string;
   providerPath?: string;
+  /** Set while presenting a service plan: its provider login belongs to the plan's ministry. */
+  ministryId?: string;
 }
 
 export interface Playlist {
