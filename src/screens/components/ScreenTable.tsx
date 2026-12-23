@@ -4,7 +4,7 @@ import { Box, Stack, Table, TableBody, TableCell, TableRow, Typography } from "@
 import { Tv as TvIcon } from "@mui/icons-material";
 import { SortableTableHead, StatusBadge, TextAction, VerbRow, tableScrollSx } from "../../components/ui";
 import { screenGroupId } from "./ScreenEditSheet";
-import { deviceCaption, formatShortDate, isOnline, isScheduled, missingCount, nowPlayingTitle, relativeAgo, type Screen } from "../../helpers";
+import { deviceCaption, formatShortDate, isOnline, isScheduled, missingCount, nowPlayingTitle, relativeAgo, staleCount, staleLabel, type Screen } from "../../helpers";
 
 interface Props {
   screens: Screen[];
@@ -27,6 +27,7 @@ export const ReadyBadge: React.FC<{ screen: Screen }> = ({ screen }) => {
   if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">—</Typography>;
   const missing = missingCount(screen);
   if (missing > 0) return <StatusBadge tone="warning" variant="dot">{missing} file{missing === 1 ? "" : "s"} missing</StatusBadge>;
+  if (staleCount(screen) > 0) return <StatusBadge tone="warning" variant="dot">{staleLabel(screen)}</StatusBadge>;
   if (screen.status?.readyThrough) return <StatusBadge tone="success" variant="dot">{formatShortDate(screen.status.readyThrough)}</StatusBadge>;
   return <Typography component="span" variant="body2" color="text.secondary">Waiting for first sync</Typography>;
 };

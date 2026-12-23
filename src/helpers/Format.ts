@@ -59,6 +59,13 @@ export const missingCount = (screen: Screen) => {
   return Array.isArray(m) ? m.length : Number(m) || 0;
 };
 
+export const staleCount = (screen: Screen) => (Array.isArray(screen.status?.stale) ? screen.status.stale.length : 0);
+
+export const staleLabel = (screen: Screen) => {
+  const count = staleCount(screen);
+  return `${count} event${count === 1 ? "" : "s"} couldn't be updated`;
+};
+
 export const nowPlayingTitle = (screen: Screen) => {
   const n = screen.status?.nowPlaying;
   return typeof n === "string" ? n : n?.title || "";
@@ -66,7 +73,7 @@ export const nowPlayingTitle = (screen: Screen) => {
 
 export const isScheduled = (screen: Screen) => screen.contentType === "freeplayScreen";
 
-export const needsAttention = (screen: Screen) => !isOnline(screen) || missingCount(screen) > 0;
+export const needsAttention = (screen: Screen) => !isOnline(screen) || missingCount(screen) > 0 || staleCount(screen) > 0;
 
 export const nextSundayEnd = () => {
   const d = new Date();

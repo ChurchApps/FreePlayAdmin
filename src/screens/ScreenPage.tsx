@@ -1,13 +1,13 @@
 import React from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
-import { Box, Button, Menu, MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
+import { Alert, Box, Button, Menu, MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { Edit as EditIcon, ExpandMore as ExpandIcon, PlayArrow as PlayIcon, Sync as SyncIcon, Tv as TvIcon } from "@mui/icons-material";
 import { ApiHelper } from "@churchapps/apphelper";
 import { ConfirmDialog, PageContainer, Pill, RecordHeading, RecordLayout, StatusBadge, TextAction, tableScrollSx } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
 import {
   activeOccurrence, describeTarget, expandEntries, formatBytes, formatLongDate, formatWallDay, formatWallTime, invalidate, isOnline, isScheduled, keys, missingCount, nowPlayingTitle, nowWall,
-  parseDeviceInfo, relativeAgo, TARGET_KINDS, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens, type Screen
+  parseDeviceInfo, relativeAgo, staleCount, staleLabel, TARGET_KINDS, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens, type Screen
 } from "../helpers";
 import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { ModeBadge } from "./components/ScreenTable";
@@ -26,6 +26,7 @@ const statusLine = (screen: Screen) => {
   const seen = "last seen " + relativeAgo(screen.lastActiveDate).toLowerCase();
   if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{"Offline · " + seen}</StatusBadge>;
   if (missing > 0) return <StatusBadge tone="warning" variant="dot">{`${missing} file${missing === 1 ? "" : "s"} missing · ${seen}`}</StatusBadge>;
+  if (staleCount(screen) > 0) return <StatusBadge tone="warning" variant="dot">{staleLabel(screen) + " · " + seen}</StatusBadge>;
   return <StatusBadge tone="success" variant="dot">{"Online · " + seen}</StatusBadge>;
 };
 
@@ -180,6 +181,12 @@ export const ScreenPage: React.FC = () => {
                 ? <StatusBadge tone="warning" variant="dot">{missingCount(screen)} file{missingCount(screen) === 1 ? "" : "s"} missing</StatusBadge>
                 : screen.status?.readyThrough && <StatusBadge tone="success" variant="dot">{"Ready through " + formatLongDate(screen.status.readyThrough)}</StatusBadge>}
             </RecordHeading>
+            {staleCount(screen) > 0 && (
+              <Alert severity="warning" sx={{ mb: 2 }} data-testid="screen-stale">
+                {`${staleLabel(screen)} from the provider, so the screen keeps the last version it downloaded.`}
+                {screen.status?.stale?.some(Boolean) && " " + screen.status.stale.filter(Boolean).join(", ")}
+              </Alert>
+            )}
             {missingList.length > 0 ? (
               <Box sx={tableScrollSx}>
                 <Table size="small">

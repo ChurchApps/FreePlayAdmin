@@ -46,10 +46,8 @@ export const ProvidersPage: React.FC = () => {
   const handleRefresh = async (p: ProviderInfo) => {
     setBusyId(p.id);
     try {
-      await ContentProviderAuthHelper.refresh(p.id);
-      setToast(`Refreshed ${p.name}`);
-    } catch {
-      setToast(`Couldn't refresh ${p.name}`);
+      const refreshed = await ContentProviderAuthHelper.refresh(p.id);
+      setToast(refreshed ? `Refreshed ${p.name}` : `Couldn't refresh ${p.name}`);
     } finally {
       setBusyId(null);
       refetch();
@@ -66,6 +64,7 @@ export const ProvidersPage: React.FC = () => {
       );
     }
     if (!p.requiresAuth) return <StatusBadge tone="success" variant="dot">Public · no sign-in needed</StatusBadge>;
+    if (link?.refreshFailed) return <StatusBadge tone="danger" variant="dot">Sign-in expired · reconnect so screens can keep updating</StatusBadge>;
     if (link) {
       const expires = link.expiresAt ? " · expires " + formatLongDate(link.expiresAt) : "";
       return <StatusBadge tone="success" variant="dot">{"Account linked" + expires}</StatusBadge>;
@@ -89,6 +88,7 @@ export const ProvidersPage: React.FC = () => {
         {!lan && (
           <VerbRow plain sx={{ flexShrink: 0, alignItems: "center" }}>
             {(link || !p.requiresAuth) && <TextAction small onClick={() => setBrowseId(p.id)} data-testid={"browse-" + p.id}>Browse</TextAction>}
+            {link?.refreshFailed && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"reconnect-" + p.id}>Reconnect</Button>}
             {link && p.requiresAuth && <TextAction small disabled={busyId === p.id} onClick={() => handleRefresh(p)}>Refresh</TextAction>}
             {link && p.requiresAuth && <TextAction small onClick={() => setUnlinking({ provider: p, link })}>Unlink</TextAction>}
             {!link && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"connect-" + p.id}>Connect</Button>}
