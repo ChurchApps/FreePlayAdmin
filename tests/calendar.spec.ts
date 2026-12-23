@@ -59,11 +59,13 @@ test.describe("Calendar", () => {
     await expect(sheet).toContainText("Edit event");
     await page.getByTestId("schedule-end").fill("11:00");
     await page.getByTestId("schedule-save").click();
+    await page.getByTestId("schedule-every-week").click();
     await expect(sheet).toBeHidden();
     await expect(entries.first()).toContainText("11:00 AM");
 
     await entries.first().click();
     await page.getByTestId("schedule-delete").click();
+    await page.getByTestId("schedule-every-week").click();
     await expect(sheet).toBeHidden();
     await expect(entries).toHaveCount(0);
   });
@@ -92,6 +94,7 @@ test.describe("Calendar", () => {
     await entries.first().click();
     await expect(sheet.getByRole("radio", { name: /Teacher paced/ })).toBeChecked();
     await page.getByTestId("schedule-delete").click();
+    await page.getByTestId("schedule-every-week").click();
     await expect(sheet).toBeHidden();
     await expect(entries).toHaveCount(0);
   });
@@ -129,7 +132,57 @@ test.describe("Calendar", () => {
 
     await entries.first().click();
     await page.getByTestId("schedule-delete").click();
+    await page.getByTestId("schedule-every-week").click();
     await expect(entries).toHaveCount(0);
+  });
+
+  test("changes or deletes one week of a repeating event", async ({ page }) => {
+    const today = new Date();
+    const lastWeek = new Date(today.getTime() - 7 * 86400000).toISOString().slice(0, 10);
+    const day = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"][today.getUTCDay()];
+    await session.post("/doing/scheduleEntries", [
+      {
+        screenGroupId: groupId,
+        targetType: "playlist",
+        targetId: playlistId,
+        start: lastWeek + "T09:00:00",
+        end: lastWeek + "T10:00:00",
+        recurrenceRule: "FREQ=WEEKLY;BYDAY=" + day,
+        endBehavior: "loop",
+        enabled: true
+      }
+    ]);
+
+    await page.goto("/calendars?calendar=" + groupId);
+    const entries = page.getByTestId("calendar-entry");
+    const sheet = page.getByTestId("schedule-sheet");
+    await expect(entries).toHaveCount(1, { timeout: 20000 });
+
+    await entries.first().click();
+    await page.getByTestId("schedule-end").fill("11:30");
+    await page.getByTestId("schedule-save").click();
+    await page.getByTestId("schedule-this-week").click();
+    await expect(sheet).toBeHidden();
+    await expect(entries).toHaveCount(1);
+    await expect(entries.first()).toContainText("11:30 AM");
+
+    await page.getByRole("button", { name: "Next week" }).click();
+    await expect(entries).toHaveCount(1);
+    await expect(entries.first()).toContainText("10:00 AM");
+    await entries.first().click();
+    await page.getByTestId("schedule-delete").click();
+    await page.getByTestId("schedule-this-week").click();
+    await expect(sheet).toBeHidden();
+    await expect(entries).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Next week" }).click();
+    await expect(entries).toHaveCount(1);
+    await entries.first().click();
+    await page.getByTestId("schedule-delete").click();
+    await page.getByTestId("schedule-every-week").click();
+    await expect(entries).toHaveCount(0);
+
+    for (const e of await session.get("/doing/scheduleEntries/group/" + groupId)) await session.del("/doing/scheduleEntries/" + e.id);
   });
 
   test("add, rename and delete a calendar", async ({ page }) => {
@@ -192,6 +245,7 @@ test.describe("Calendar", () => {
 
     await entries.first().click();
     await page.getByTestId("schedule-delete").click();
+    await page.getByTestId("schedule-every-week").click();
     await expect(sheet).toBeHidden();
     await expect(entries).toHaveCount(0);
   });
