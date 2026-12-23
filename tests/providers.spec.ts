@@ -30,4 +30,12 @@ test.describe("Providers", () => {
     const tileBg = await logo.evaluate((img) => getComputedStyle(img.parentElement as HTMLElement).backgroundColor);
     expect(tileBg).toBe("rgb(255, 255, 255)");
   });
+
+  test("offers to reconnect an account whose sign-in expired", async ({ page }) => {
+    await page.route("**/doing/contentProviderAuths/church", (route) => route.fulfill({ json: [{ id: "a1", providerId: "dropbox", refreshFailed: true }] }));
+    await page.reload();
+    const row = page.getByTestId("provider-row-dropbox");
+    await expect(row).toContainText("Sign-in expired");
+    await expect(row.getByTestId("reconnect-dropbox")).toBeVisible();
+  });
 });

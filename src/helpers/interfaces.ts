@@ -57,6 +57,8 @@ export interface ScreenStatus {
   manifestRev?: number;
   readyThrough?: Date | string;
   missing?: string[];
+  /** Titles of events still playing their last good content because the provider couldn't be reached. */
+  stale?: string[];
   freeBytes?: number;
   usedBytes?: number;
   nowPlaying?: NowPlaying | string;
@@ -115,6 +117,14 @@ export interface ContentProviderAuthInterface {
   tokenType?: string;
   expiresAt?: Date | string;
   scope?: string;
+  /** The last token refresh was refused or failed; cleared when the account is linked again. */
+  refreshFailed?: boolean;
+}
+
+export interface ScreenReadiness {
+  enabled: boolean;
+  personIds: string[];
+  people: { id: string; displayName?: string }[];
 }
 
 export const SCREEN_CONTENT_TYPE = "freeplayScreen";

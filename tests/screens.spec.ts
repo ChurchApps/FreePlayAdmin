@@ -55,4 +55,34 @@ test.describe("Screens", () => {
     await page.getByTestId("pair-submit").click();
     await expect(form).toContainText("That code didn't match a TV");
   });
+
+  test("Saturday email is off until people are chosen", async ({ page }) => {
+    const sheet = page.getByTestId("readiness-email-sheet");
+    const enabled = sheet.getByRole("switch", { name: "Send the email" });
+    await page.getByTestId("readiness-email-button").click();
+    await expect(enabled).toBeEnabled();
+    await expect(enabled).not.toBeChecked();
+    await enabled.check();
+    await page.getByTestId("readiness-save").click();
+    await expect(sheet).toContainText("Choose at least one person.");
+    await sheet.getByRole("checkbox").first().check();
+    await page.getByTestId("readiness-save").click();
+    await expect(sheet).toBeHidden();
+
+    await page.reload();
+    await page.getByTestId("readiness-email-button").click();
+    await expect(enabled).toBeChecked();
+    await expect(sheet.getByRole("checkbox").first()).toBeChecked();
+    await enabled.uncheck();
+    await page.getByTestId("readiness-save").click();
+    await expect(sheet).toBeHidden();
+  });
+
+  test("a screen still playing old content needs attention", async ({ page }) => {
+    await page.route("**/doing/screens", (route) => route.fulfill({ json: [{ id: "s1", label: "Lobby TV", contentType: "freeplayScreen", contentId: "g1", lastActiveDate: new Date().toISOString(), status: { missing: [], stale: ["Kids church"], readyThrough: "2099-01-01T00:00:00" } }] }));
+    await page.reload();
+    await expect(page.getByTestId("screen-row")).toContainText("1 event couldn't be updated");
+    await page.getByRole("button", { name: "Needs attention", exact: true }).click();
+    await expect(page.getByTestId("screen-row")).toHaveCount(1);
+  });
 });

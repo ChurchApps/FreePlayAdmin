@@ -11,6 +11,7 @@ export const keys = {
   groupEntries: (groupId: string) => ["/scheduleEntries/group/" + groupId, "DoingApi"],
   playlist: (id: string) => ["/playlists/" + id, "DoingApi"],
   planTypes: ["/planTypes", "DoingApi"],
+  screenReadiness: ["/screenReadiness", "DoingApi"],
   timeZone: ["/screens/timeZone", "DoingApi"],
   ministries: ["/groups/tag/ministry", "MembershipApi"]
 };

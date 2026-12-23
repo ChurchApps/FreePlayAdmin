@@ -1,14 +1,15 @@
 import React from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
-import { Add as AddIcon, GridView as GridIcon, TableRowsOutlined as TableIcon } from "@mui/icons-material";
+import { Add as AddIcon, GridView as GridIcon, MailOutline as MailIcon, TableRowsOutlined as TableIcon } from "@mui/icons-material";
 import { UserHelper } from "@churchapps/apphelper";
-import { CountChip, EmptyState, FilterChip, HeaderPrimaryButton, PageContainer, PageHeader, ResultsBar, SearchField, Surface, ViewToggle } from "../components/ui";
+import { CountChip, EmptyState, FilterChip, HeaderPrimaryButton, HeaderSecondaryButton, PageContainer, PageHeader, ResultsBar, SearchField, Surface, ViewToggle } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
 import { isOnline, isReadyForSunday, isScheduled, needsAttention, nowPlayingTitle, usePlaylists, useScheduleEntries, useScreenGroups, useScreens, type Screen } from "../helpers";
 import { useProviders } from "../providers/useProviders";
 import { GetStarted, type GetStartedStep } from "./components/GetStarted";
 import { PairScreenForm } from "./components/PairScreenForm";
+import { ReadinessEmailSheet } from "./components/ReadinessEmailSheet";
 import { ScreenEditSheet, screenGroupId } from "./components/ScreenEditSheet";
 import { ScreenTable } from "./components/ScreenTable";
 
@@ -31,6 +32,7 @@ export const ScreensPage: React.FC = () => {
   const [pairing, setPairing] = React.useState(searchParams.get("pair") === "1");
   const [pairCode, setPairCode] = React.useState(searchParams.get("code") || "");
   const [pairCalendar, setPairCalendar] = React.useState(searchParams.get("calendar") || "");
+  const [emailOpen, setEmailOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Screen | null>(null);
   const [view, setView] = React.useState<"table" | "grid">(() => {
     try { return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "table"; } catch { return "table"; }
@@ -121,6 +123,7 @@ export const ScreensPage: React.FC = () => {
           { value: `${scheduled.filter(isReadyForSunday).length} of ${scheduled.length}`, label: "Ready for Sunday" },
           { value: screens.filter(needsAttention).length, label: "Needs attention" }
         ]}>
+        <HeaderSecondaryButton startIcon={<MailIcon />} onClick={() => setEmailOpen(true)} data-testid="readiness-email-button">Saturday email</HeaderSecondaryButton>
         <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openPair} data-testid="pair-screen-button">Pair screen</HeaderPrimaryButton>
       </PageHeader>
       <PageContainer>
@@ -148,6 +151,7 @@ export const ScreensPage: React.FC = () => {
           </Stack>
         </Surface>
       </PageContainer>
+      <ReadinessEmailSheet open={emailOpen} onClose={() => setEmailOpen(false)} />
       <ScreenEditSheet screen={editing} groups={groups} onClose={() => setEditing(null)} />
     </>
   );
