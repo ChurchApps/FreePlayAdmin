@@ -2,10 +2,11 @@ import React from "react";
 import { Typography, Box, Card, CardActionArea, CardMedia, CardContent } from "@mui/material";
 import { Folder as FolderIcon, PlayArrow as PlayArrowIcon, Add as AddIcon, CheckCircle as CheckCircleIcon } from "@mui/icons-material";
 import { type ContentFolder, type ContentFile } from "@churchapps/content-providers";
+import { Locale } from "@churchapps/apphelper";
 import { formatDuration } from "../helpers";
 
 const fileCaption = (file: ContentFile) => {
-  const kind = file.mediaType === "video" ? "Video" : file.mediaType === "audio" ? "Audio" : "Image";
+  const kind = file.mediaType === "video" ? Locale.label("providers.video") : file.mediaType === "audio" ? Locale.label("providers.audio") : Locale.label("providers.image");
   return file.mediaType !== "image" && file.seconds ? kind + " · " + formatDuration(file.seconds) : kind;
 };
 

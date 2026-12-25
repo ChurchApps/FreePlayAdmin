@@ -1,7 +1,9 @@
 import React from "react";
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from "@mui/material";
 import { ChevronRight as ChevronIcon, Home as HomeIcon } from "@mui/icons-material";
+import { mirrorIcon } from "../i18n";
 import { type ContentFile, type ProviderInfo } from "@churchapps/content-providers";
+import { Locale } from "@churchapps/apphelper";
 import { PillTabs } from "../components/ui";
 import { BrowseGrid } from "./BrowseGrid";
 import { ProviderLogo } from "./ProviderLogo";
@@ -19,7 +21,7 @@ export const BrowseCrumbs: React.FC<CrumbProps> = ({ providerName, crumbs, onGo 
     {crumbs.length ? <Link component="button" type="button" onClick={() => onGo(-1)}>{providerName}</Link> : <b>{providerName}</b>}
     {crumbs.map((c, i) => (
       <React.Fragment key={c.path}>
-        <ChevronIcon sx={{ fontSize: 16 }} />
+        <ChevronIcon sx={{ fontSize: 16, ...mirrorIcon() }} />
         {i < crumbs.length - 1 ? <Link component="button" type="button" onClick={() => onGo(i)}>{c.title}</Link> : <b>{c.title}</b>}
       </React.Fragment>
     ))}
@@ -64,7 +66,7 @@ export const ProviderBrowseDialog: React.FC<DialogProps> = ({ open, providers, i
           {browser.loading
             ? <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}><CircularProgress /></Box>
             : browser.folders.length + browser.files.length === 0
-              ? <Typography color="text.secondary">{providers.length ? "Nothing in this folder." : "Connect a provider first."}</Typography>
+              ? <Typography color="text.secondary">{providers.length ? Locale.label("providers.emptyFolder") : Locale.label("providers.connectFirst")}</Typography>
               : (
                 <BrowseGrid
                   folders={browser.folders}
@@ -78,10 +80,10 @@ export const ProviderBrowseDialog: React.FC<DialogProps> = ({ open, providers, i
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3 }}>
-        <Button variant="outlined" onClick={onClose}>{onSelectFolder ? "Cancel" : "Close"}</Button>
+        <Button variant="outlined" onClick={onClose}>{onSelectFolder ? Locale.label("common.cancel") : Locale.label("common.close")}</Button>
         {onSelectFolder && (
           <Button variant="contained" disabled={!browser.crumbs.length} onClick={() => onSelectFolder(browser.providerId, browser.currentPath, label, browser.crumbs[browser.crumbs.length - 1]?.title || "")}>
-            Use this folder
+            {Locale.label("providers.useFolder")}
           </Button>
         )}
       </DialogActions>

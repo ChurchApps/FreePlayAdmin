@@ -1,4 +1,5 @@
 import React from "react";
+import { isRtl } from "../../i18n";
 import { Box, ButtonBase } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material";
 import { filterChipSx } from "./FilterChip";
@@ -27,7 +28,7 @@ export const PillTabs: React.FC<Props> = ({ options, value, onChange, tabs, sx, 
     const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]"));
     const i = buttons.indexOf(document.activeElement as HTMLElement);
     if (i < 0) return;
-    const next = buttons[(i + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length];
+    const next = buttons[(i + ((e.key === "ArrowRight") !== isRtl() ? 1 : -1) + buttons.length) % buttons.length];
     next.focus();
     next.click();
   };

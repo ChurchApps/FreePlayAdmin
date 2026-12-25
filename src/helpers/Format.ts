@@ -1,4 +1,6 @@
+import { Locale } from "@churchapps/apphelper";
 import { type PlaylistItem, type Screen } from "./interfaces";
+import { dateLocale, fill, plural } from "../i18n";
 
 export const DEFAULT_IMAGE_SECONDS = 10;
 
@@ -15,30 +17,30 @@ export const itemSeconds = (item: PlaylistItem) => (item.mediaType === "image" ?
 export const playlistSeconds = (items?: PlaylistItem[]) => (items || []).reduce((sum, i) => sum + itemSeconds(i), 0);
 
 export const relativeAgo = (value?: Date | string) => {
-  if (!value) return "Never";
+  if (!value) return Locale.label("time.never");
   const ms = Date.now() - new Date(value).getTime();
-  if (isNaN(ms)) return "Never";
+  if (isNaN(ms)) return Locale.label("time.never");
   const min = Math.round(ms / 60000);
-  if (min < 1) return "Just now";
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return Locale.label("time.justNow");
+  if (min < 60) return fill(Locale.label("time.minutesAgo"), { count: min });
   const hours = Math.round(min / 60);
-  if (hours < 24) return `${hours} hr ago`;
+  if (hours < 24) return fill(Locale.label("time.hoursAgo"), { count: hours });
   const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
+  return plural(days, Locale.label("time.daysAgo.one"), Locale.label("time.daysAgo.other"));
 };
 
 export const formatShortDate = (value?: Date | string) => {
   if (!value) return "";
   const d = new Date(value);
   if (isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  return d.toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric" });
 };
 
 export const formatLongDate = (value?: Date | string) => {
   if (!value) return "";
   const d = new Date(value);
   if (isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString(dateLocale(), { month: "short", day: "numeric", year: "numeric" });
 };
 
 export const formatBytes = (bytes?: number) => {
@@ -61,9 +63,11 @@ export const missingCount = (screen: Screen) => {
 
 export const staleCount = (screen: Screen) => (Array.isArray(screen.status?.stale) ? screen.status.stale.length : 0);
 
+export const missingLabel = (screen: Screen) => plural(missingCount(screen), Locale.label("screens.missing.one"), Locale.label("screens.missing.other"));
+
 export const staleLabel = (screen: Screen) => {
   const count = staleCount(screen);
-  return `${count} event${count === 1 ? "" : "s"} couldn't be updated`;
+  return plural(count, Locale.label("screens.stale.one"), Locale.label("screens.stale.other"));
 };
 
 export const nowPlayingTitle = (screen: Screen) => {

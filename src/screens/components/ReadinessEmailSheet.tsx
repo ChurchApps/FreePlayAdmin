@@ -1,7 +1,7 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormGroup, FormLabel, Stack, Switch, Typography } from "@mui/material";
-import { ApiHelper } from "@churchapps/apphelper";
+import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { invalidate, keys, type ScreenReadiness } from "../../helpers";
 
 interface Props {
@@ -26,7 +26,7 @@ export const ReadinessEmailSheet: React.FC<Props> = ({ open, onClose }) => {
   const toggle = (id: string) => setPersonIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
 
   const handleSave = async () => {
-    if (enabled && personIds.length === 0) { setError("Choose at least one person."); return; }
+    if (enabled && personIds.length === 0) { setError(Locale.label("readiness.choosePerson")); return; }
     setSaving(true);
     setError("");
     try {
@@ -34,7 +34,7 @@ export const ReadinessEmailSheet: React.FC<Props> = ({ open, onClose }) => {
       await invalidate(keys.screenReadiness);
       onClose();
     } catch {
-      setError("Couldn't save. Please try again.");
+      setError(Locale.label("readiness.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -42,27 +42,27 @@ export const ReadinessEmailSheet: React.FC<Props> = ({ open, onClose }) => {
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="xs" aria-labelledby="readiness-email-title" data-testid="readiness-email-sheet">
-      <DialogTitle id="readiness-email-title">Saturday email</DialogTitle>
+      <DialogTitle id="readiness-email-title">{Locale.label("readiness.title")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           {error && <Alert severity="error">{error}</Alert>}
-          {isError && <Alert severity="error">Couldn&apos;t load this setting. Please try again.</Alert>}
-          <Typography variant="body2" color="text.secondary">On Saturday, email the people below if a screen on a calendar isn&apos;t ready for Sunday. No email is sent when every screen is ready.</Typography>
-          <FormControlLabel control={<Switch checked={enabled} onChange={(e) => setEnabled(e.target.checked)} disabled={!data} data-testid="readiness-enabled" />} label="Send the email" />
+          {isError && <Alert severity="error">{Locale.label("readiness.loadFailed")}</Alert>}
+          <Typography variant="body2" color="text.secondary">{Locale.label("readiness.help")}</Typography>
+          <FormControlLabel control={<Switch checked={enabled} onChange={(e) => setEnabled(e.target.checked)} disabled={!data} data-testid="readiness-enabled" />} label={Locale.label("readiness.send")} />
           {enabled && (
             <div>
-              <FormLabel id="readiness-people-label">Who gets it</FormLabel>
+              <FormLabel id="readiness-people-label">{Locale.label("readiness.who")}</FormLabel>
               <FormGroup aria-labelledby="readiness-people-label" sx={{ maxHeight: 280, overflowY: "auto", flexWrap: "nowrap" }}>
-                {(data?.people || []).map((p) => <FormControlLabel key={p.id} control={<Checkbox checked={personIds.includes(p.id)} onChange={() => toggle(p.id)} />} label={p.displayName || "Unnamed person"} />)}
+                {(data?.people || []).map((p) => <FormControlLabel key={p.id} control={<Checkbox checked={personIds.includes(p.id)} onChange={() => toggle(p.id)} />} label={p.displayName || Locale.label("readiness.unnamed")} />)}
               </FormGroup>
-              <Typography variant="caption" color="text.secondary">Only people who can manage screens are listed.</Typography>
+              <Typography variant="caption" color="text.secondary">{Locale.label("readiness.onlyManagers")}</Typography>
             </div>
           )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 3 }}>
-        <Button variant="outlined" onClick={onClose} disabled={saving}>Cancel</Button>
-        <Button variant="contained" onClick={handleSave} disabled={saving || !data} data-testid="readiness-save">{saving ? "Saving…" : "Save"}</Button>
+        <Button variant="outlined" onClick={onClose} disabled={saving}>{Locale.label("common.cancel")}</Button>
+        <Button variant="contained" onClick={handleSave} disabled={saving || !data} data-testid="readiness-save">{saving ? Locale.label("common.saving") : Locale.label("common.save")}</Button>
       </DialogActions>
     </Dialog>
   );

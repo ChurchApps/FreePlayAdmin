@@ -1,9 +1,11 @@
 import React from "react";
 import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { Close as CloseIcon, Fullscreen as FullscreenIcon, Pause as PauseIcon, PlayArrow as PlayIcon, SkipNext as NextIcon, SkipPrevious as PrevIcon } from "@mui/icons-material";
+import { Locale } from "@churchapps/apphelper";
 import { DEFAULT_IMAGE_SECONDS, isPaced, type EndBehavior, type PlaylistItem } from "../helpers";
 import { needsPlayableUrl, refreshItemUrl, resolvePlayableSrc } from "./resolve";
 import { useWakeLock } from "./useWakeLock";
+import { fill } from "../i18n";
 
 interface Props {
   name: string;
@@ -198,30 +200,30 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
       {nextItem?.mediaType === "image" && nextSrc && <Box component="img" src={nextSrc} alt="" sx={{ display: "none" }} />}
       {!item && (
         <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Typography sx={{ color: "rgba(255,255,255,.6)" }}>{message || "Nothing to play right now."}</Typography>
+          <Typography sx={{ color: "rgba(255,255,255,.6)" }}>{message || Locale.label("player.nothing")}</Typography>
         </Box>
       )}
       <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, px: 3, py: 2, display: "flex", alignItems: "center", gap: 2, background: "linear-gradient(transparent, rgba(0,0,0,.85))", opacity: hud ? 1 : 0, transition: "opacity 300ms", pointerEvents: hud ? "auto" : "none" }} data-testid="presenter-hud">
         <Box component="img" src="/images/logo-icon.png" alt="" sx={{ height: 28 }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600 }} noWrap>
-            {item ? `${listName} · ${Math.min(index, list.length - 1) + 1} of ${list.length} — ${item.title || "Untitled"}` : listName}
-            {paused && " · Paused"}
-            {held && " · Paused on last slide"}
+            {item ? `${listName} · ${fill(Locale.label("player.position"), { index: Math.min(index, list.length - 1) + 1, total: list.length })} — ${item.title || Locale.label("common.untitled")}` : listName}
+            {paused && " · " + Locale.label("player.paused")}
+            {held && " · " + Locale.label("player.held")}
           </Typography>
-          {(subtitle || nextItem) && <Typography variant="body2" sx={{ color: "rgba(255,255,255,.7)" }} noWrap>{subtitle || "Next: " + (nextItem?.title || "")}</Typography>}
+          {(subtitle || nextItem) && <Typography variant="body2" sx={{ color: "rgba(255,255,255,.7)" }} noWrap>{subtitle || fill(Locale.label("player.upNext"), { title: nextItem?.title || "" })}</Typography>}
           <Box sx={{ mt: 1, height: 3, bgcolor: "rgba(255,255,255,.2)", borderRadius: 2, overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: progress + "%", bgcolor: "primary.main", transition: `width ${TICK}ms linear` }} />
           </Box>
         </Box>
-        <Stack direction="row" spacing={0.5} alignItems="center" onClick={(e) => e.stopPropagation()}>
-          <IconButton size="small" sx={{ color: "common.white" }} aria-label="Previous" onClick={() => { showHud(); back(); }}><PrevIcon /></IconButton>
-          <IconButton size="small" sx={{ color: "common.white" }} aria-label={paused ? "Play" : "Pause"} onClick={() => { showHud(); setPaused((p) => !p); }}>{paused ? <PlayIcon /> : <PauseIcon />}</IconButton>
-          <IconButton size="small" sx={{ color: "common.white" }} aria-label="Next" onClick={() => { showHud(); advance(true); }}><NextIcon /></IconButton>
+        <Stack dir="ltr" direction="row" spacing={0.5} alignItems="center" onClick={(e) => e.stopPropagation()}>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label={Locale.label("player.previous")} onClick={() => { showHud(); back(); }}><PrevIcon /></IconButton>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label={paused ? Locale.label("player.play") : Locale.label("player.pause")} onClick={() => { showHud(); setPaused((p) => !p); }}>{paused ? <PlayIcon /> : <PauseIcon />}</IconButton>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label={Locale.label("player.next")} onClick={() => { showHud(); advance(true); }}><NextIcon /></IconButton>
           <IconButton
             size="small"
             sx={{ color: "common.white" }}
-            aria-label="Toggle fullscreen"
+            aria-label={Locale.label("player.toggleFullscreen")}
             onClick={() => {
               showHud();
               if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -230,10 +232,10 @@ export const Player: React.FC<Props> = ({ name, items, endBehavior = "loop", fal
           >
             <FullscreenIcon />
           </IconButton>
-          <IconButton size="small" sx={{ color: "common.white" }} aria-label="Exit" onClick={onExit}><CloseIcon /></IconButton>
+          <IconButton size="small" sx={{ color: "common.white" }} aria-label={Locale.label("player.exit")} onClick={onExit}><CloseIcon /></IconButton>
         </Stack>
         <Typography variant="body2" sx={{ color: "rgba(255,255,255,.75)", whiteSpace: "nowrap", display: { xs: "none", lg: "block" } }}>
-          <Kbd>Space</Kbd> pause &nbsp; <Kbd>←</Kbd><Kbd>→</Kbd> skip &nbsp; <Kbd>F</Kbd> fullscreen &nbsp; <Kbd>Esc</Kbd> exit
+          <Kbd>{Locale.label("player.keys.space")}</Kbd> {Locale.label("player.keys.pause")} &nbsp; <Kbd>←</Kbd><Kbd>→</Kbd> {Locale.label("player.keys.skip")} &nbsp; <Kbd>F</Kbd> {Locale.label("player.keys.fullscreen")} &nbsp; <Kbd>Esc</Kbd> {Locale.label("player.keys.exit")}
         </Typography>
       </Box>
     </Box>

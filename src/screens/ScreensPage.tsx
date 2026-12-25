@@ -2,7 +2,7 @@ import React from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
 import { Add as AddIcon, GridView as GridIcon, MailOutline as MailIcon, TableRowsOutlined as TableIcon } from "@mui/icons-material";
-import { UserHelper } from "@churchapps/apphelper";
+import { Locale, UserHelper } from "@churchapps/apphelper";
 import { CountChip, EmptyState, FilterChip, HeaderPrimaryButton, HeaderSecondaryButton, PageContainer, PageHeader, ResultsBar, SearchField, Surface, ViewToggle } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
 import { isOnline, isReadyForSunday, isScheduled, needsAttention, nowPlayingTitle, usePlaylists, useScheduleEntries, useScreenGroups, useScreens, type Screen } from "../helpers";
@@ -12,6 +12,7 @@ import { PairScreenForm } from "./components/PairScreenForm";
 import { ReadinessEmailSheet } from "./components/ReadinessEmailSheet";
 import { ScreenEditSheet, screenGroupId } from "./components/ScreenEditSheet";
 import { ScreenTable } from "./components/ScreenTable";
+import { fill, plural } from "../i18n";
 
 type Filter = "all" | "scheduled" | "manual" | "attention" | string;
 
@@ -78,69 +79,69 @@ export const ScreensPage: React.FC = () => {
   const scheduled = screens.filter(isScheduled);
   const churchName = UserHelper.currentUserChurch?.church?.name;
   const groupCount = groups.length;
-  const subtitle = [`${screens.length} screen${screens.length === 1 ? "" : "s"} · ${groupCount} calendar${groupCount === 1 ? "" : "s"}`, churchName].filter(Boolean).join(" · ");
+  const subtitle = [plural(screens.length, Locale.label("screens.count.one"), Locale.label("screens.count.other")), plural(groupCount, Locale.label("calendars.count.one"), Locale.label("calendars.count.other")), churchName].filter(Boolean).join(" · ");
 
   const groupWithoutLoop = groups.find((g) => !g.defaultPlaylistId);
   const calendarDone = entries.length > 0 || (groups.length > 0 && !groupWithoutLoop);
   const steps: GetStartedStep[] = [
     {
-      title: "Connect a provider",
+      title: Locale.label("getStarted.provider"),
       done: linked.length > 0,
       detail: linked.length
-        ? `${linked.length} account${linked.length === 1 ? "" : "s"} linked (${browsable.length} providers ready)`
-        : `${browsable.length} public providers ready · link Dropbox, Google Drive, or more`,
-      verb: { label: "Open providers", to: "/providers" }
+        ? plural(linked.length, Locale.label("getStarted.providerDone.one"), Locale.label("getStarted.providerDone.other"), { ready: browsable.length })
+        : fill(Locale.label("getStarted.providerHelp"), { count: browsable.length }),
+      verb: { label: Locale.label("getStarted.openProviders"), to: "/providers" }
     },
-    { title: "Build a playlist", done: playlists.length > 0, detail: playlists.length ? `${playlists.length} playlist${playlists.length === 1 ? "" : "s"}` : "Pick images and videos from a provider", verb: { label: "Add playlist", to: "/playlists?add=1" } },
+    { title: Locale.label("getStarted.playlist"), done: playlists.length > 0, detail: playlists.length ? plural(playlists.length, Locale.label("playlists.count.one"), Locale.label("playlists.count.other")) : Locale.label("getStarted.playlistHelp"), verb: { label: Locale.label("playlists.add"), to: "/playlists?add=1" } },
     {
-      title: "Put it on the calendar",
+      title: Locale.label("getStarted.calendar"),
       done: calendarDone,
       detail: entries.length > 0
-        ? `${entries.length} event${entries.length === 1 ? "" : "s"} scheduled${groupWithoutLoop ? ` · ${groupWithoutLoop.name} has no default loop` : ""}`
-        : groupWithoutLoop ? `${groupWithoutLoop.name} has no default loop yet` : "Add a calendar and choose what plays when",
-      verb: { label: "Open calendars", to: groups.length ? "/calendars" : "/calendars?new=1" }
+        ? plural(entries.length, Locale.label("getStarted.events.one"), Locale.label("getStarted.events.other")) + (groupWithoutLoop ? " · " + fill(Locale.label("getStarted.noLoop"), { name: groupWithoutLoop.name }) : "")
+        : groupWithoutLoop ? fill(Locale.label("getStarted.noLoopYet"), { name: groupWithoutLoop.name }) : Locale.label("getStarted.calendarHelp"),
+      verb: { label: Locale.label("getStarted.openCalendars"), to: groups.length ? "/calendars" : "/calendars?new=1" }
     },
-    { title: "Pair a screen", done: screens.length > 0, detail: "Enter the code shown on the TV and pick its calendar", verb: { label: "Pair screen", onClick: openPair } }
+    { title: Locale.label("pair.pairAScreen"), done: screens.length > 0, detail: Locale.label("getStarted.pairHelp"), verb: { label: Locale.label("pair.title"), onClick: openPair } }
   ];
 
   if (searchParams.get("view") === "groups") return <Navigate to="/calendars" replace />;
 
   const filterOptions: { value: Filter; label: string }[] = [
-    { value: "all", label: "All" },
-    { value: "scheduled", label: "Scheduled" },
-    { value: "manual", label: "Manual" },
-    { value: "attention", label: "Needs attention" },
+    { value: "all", label: Locale.label("screens.all") },
+    { value: "scheduled", label: Locale.label("screens.scheduled") },
+    { value: "manual", label: Locale.label("screens.manual") },
+    { value: "attention", label: Locale.label("screens.needsAttention") },
     ...groups.map((g) => ({ value: g.id || "", label: g.name || "" }))
   ];
 
   return (
     <>
       <PageHeader
-        title="Screens"
+        title={Locale.label("sections.screens")}
         subtitle={subtitle}
         statistics={[
-          { value: screens.filter(isOnline).length, label: "Online now" },
-          { value: `${scheduled.filter(isReadyForSunday).length} of ${scheduled.length}`, label: "Ready for Sunday" },
-          { value: screens.filter(needsAttention).length, label: "Needs attention" }
+          { value: screens.filter(isOnline).length, label: Locale.label("screens.onlineNow") },
+          { value: fill(Locale.label("screens.readyOf"), { ready: scheduled.filter(isReadyForSunday).length, total: scheduled.length }), label: Locale.label("screens.readyForSunday") },
+          { value: screens.filter(needsAttention).length, label: Locale.label("screens.needsAttention") }
         ]}>
-        <HeaderSecondaryButton startIcon={<MailIcon />} onClick={() => setEmailOpen(true)} data-testid="readiness-email-button">Saturday email</HeaderSecondaryButton>
-        <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openPair} data-testid="pair-screen-button">Pair screen</HeaderPrimaryButton>
+        <HeaderSecondaryButton startIcon={<MailIcon />} onClick={() => setEmailOpen(true)} data-testid="readiness-email-button">{Locale.label("readiness.title")}</HeaderSecondaryButton>
+        <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openPair} data-testid="pair-screen-button">{Locale.label("pair.title")}</HeaderPrimaryButton>
       </PageHeader>
       <PageContainer>
         <Surface>
           <Stack spacing={3}>
             <GetStarted steps={steps} />
-            <SearchField value={search} onChange={setSearch} placeholder="Search screens" data-testid="screens-search" />
+            <SearchField value={search} onChange={setSearch} placeholder={Locale.label("screens.search")} data-testid="screens-search" />
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
               {filterOptions.map((o) => <FilterChip key={o.value} selected={filter === o.value} onClick={() => setFilter(o.value)}>{o.label}</FilterChip>)}
             </Stack>
             <Box>
-              <ResultsBar end={<ViewToggle value={view} onChange={changeView} options={[{ value: "table", label: "Table", icon: <TableIcon /> }, { value: "grid", label: "Grid", icon: <GridIcon /> }]} />}>
+              <ResultsBar end={<ViewToggle value={view} onChange={changeView} options={[{ value: "table", label: Locale.label("screens.table"), icon: <TableIcon /> }, { value: "grid", label: Locale.label("screens.grid"), icon: <GridIcon /> }]} />}>
                 <CountChip count={filtered.length} />
-                <Typography variant="body2" color="text.secondary">{filtered.length === 1 ? "screen" : "screens"}</Typography>
+                <Typography variant="body2" color="text.secondary">{filtered.length === 1 ? Locale.label("screens.noun.one") : Locale.label("screens.noun.other")}</Typography>
               </ResultsBar>
               {filtered.length === 0
-                ? <Box sx={{ pt: 2 }}><EmptyState variant="plain" title={screens.length ? "No screens match." : "No screens yet."} description={screens.length ? undefined : "Open FreePlay on a TV, choose Settings → Pair to a calendar, then pair it here."} /></Box>
+                ? <Box sx={{ pt: 2 }}><EmptyState variant="plain" title={screens.length ? Locale.label("screens.noMatch") : Locale.label("screens.empty")} description={screens.length ? undefined : Locale.label("screens.emptyHelp")} /></Box>
                 : <ScreenTable screens={filtered} groupName={groupName} onEdit={setEditing} view={view} />}
             </Box>
             {pairing && (

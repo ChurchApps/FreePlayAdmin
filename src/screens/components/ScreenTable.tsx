@@ -2,9 +2,10 @@ import React from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Stack, Table, TableBody, TableCell, TableRow, Typography } from "@mui/material";
 import { Tv as TvIcon } from "@mui/icons-material";
+import { Locale } from "@churchapps/apphelper";
 import { SortableTableHead, StatusBadge, TextAction, VerbRow, tableScrollSx } from "../../components/ui";
 import { screenGroupId } from "./ScreenEditSheet";
-import { deviceCaption, formatShortDate, isOnline, isScheduled, missingCount, nowPlayingTitle, relativeAgo, staleCount, staleLabel, type Screen } from "../../helpers";
+import { deviceCaption, formatShortDate, isOnline, isScheduled, missingCount, missingLabel, nowPlayingTitle, relativeAgo, staleCount, staleLabel, type Screen } from "../../helpers";
 
 interface Props {
   screens: Screen[];
@@ -19,34 +20,33 @@ const CalendarLink: React.FC<{ screen: Screen; name: string }> = ({ screen, name
   return <TextAction small component={RouterLink} to={"/calendars?calendar=" + id}>{name}</TextAction>;
 };
 
-const ScreenLabel: React.FC<{ screen: Screen }> = ({ screen }) => (screen.label ? <>{screen.label}</> : <Box component="span" sx={{ fontStyle: "italic", color: "text.secondary" }}>Unnamed screen</Box>);
+const ScreenLabel: React.FC<{ screen: Screen }> = ({ screen }) => (screen.label ? <>{screen.label}</> : <Box component="span" sx={{ fontStyle: "italic", color: "text.secondary" }}>{Locale.label("screens.unnamed")}</Box>);
 
-export const ModeBadge: React.FC<{ screen: Screen }> = ({ screen }) => (isScheduled(screen) ? <StatusBadge tone="info">Scheduled</StatusBadge> : <StatusBadge>Manual</StatusBadge>);
+export const ModeBadge: React.FC<{ screen: Screen }> = ({ screen }) => (isScheduled(screen) ? <StatusBadge tone="info">{Locale.label("screens.scheduled")}</StatusBadge> : <StatusBadge>{Locale.label("screens.manual")}</StatusBadge>);
 
 export const ReadyBadge: React.FC<{ screen: Screen }> = ({ screen }) => {
   if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">—</Typography>;
-  const missing = missingCount(screen);
-  if (missing > 0) return <StatusBadge tone="warning" variant="dot">{missing} file{missing === 1 ? "" : "s"} missing</StatusBadge>;
+  if (missingCount(screen) > 0) return <StatusBadge tone="warning" variant="dot">{missingLabel(screen)}</StatusBadge>;
   if (staleCount(screen) > 0) return <StatusBadge tone="warning" variant="dot">{staleLabel(screen)}</StatusBadge>;
   if (screen.status?.readyThrough) return <StatusBadge tone="success" variant="dot">{formatShortDate(screen.status.readyThrough)}</StatusBadge>;
-  return <Typography component="span" variant="body2" color="text.secondary">Waiting for first sync</Typography>;
+  return <Typography component="span" variant="body2" color="text.secondary">{Locale.label("screens.waitingSync")}</Typography>;
 };
 
 export const LastSeen: React.FC<{ screen: Screen }> = ({ screen }) => {
-  if (!screen.lastActiveDate) return <StatusBadge tone="danger" variant="dot">Never seen</StatusBadge>;
-  if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{"Offline · " + relativeAgo(screen.lastActiveDate)}</StatusBadge>;
+  if (!screen.lastActiveDate) return <StatusBadge tone="danger" variant="dot">{Locale.label("screens.neverSeen")}</StatusBadge>;
+  if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{Locale.label("screens.offline") + " · " + relativeAgo(screen.lastActiveDate)}</StatusBadge>;
   return <>{relativeAgo(screen.lastActiveDate)}</>;
 };
 
 const NowPlaying: React.FC<{ screen: Screen }> = ({ screen }) => {
-  if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">Manual · controlled with TV remote</Typography>;
+  if (!isScheduled(screen)) return <Typography component="span" variant="body2" color="text.secondary">{Locale.label("screens.manualRemote")}</Typography>;
   return <>{nowPlayingTitle(screen) || "—"}</>;
 };
 
 const Verbs: React.FC<{ screen: Screen; onEdit: () => void }> = ({ screen, onEdit }) => (
   <VerbRow sx={{ justifyContent: "flex-end" }}>
-    {isScheduled(screen) && screen.deviceId && <TextAction small component={RouterLink} to={"/present/screen/" + screen.deviceId}>Present</TextAction>}
-    <TextAction small onClick={onEdit}>Edit</TextAction>
+    {isScheduled(screen) && screen.deviceId && <TextAction small component={RouterLink} to={"/present/screen/" + screen.deviceId}>{Locale.label("common.present")}</TextAction>}
+    <TextAction small onClick={onEdit}>{Locale.label("common.edit")}</TextAction>
   </VerbRow>
 );
 
@@ -76,9 +76,9 @@ export const ScreenTable: React.FC<Props> = ({ screens, groupName, onEdit, view 
   }
 
   return (
-    <Box role="region" aria-label="Screens" tabIndex={0} sx={tableScrollSx}>
+    <Box role="region" aria-label={Locale.label("sections.screens")} tabIndex={0} sx={tableScrollSx}>
       <Table>
-        <SortableTableHead columns={[{ key: "label", label: "Label" }, { key: "group", label: "Calendar" }, { key: "mode", label: "Mode" }, { key: "now", label: "Now playing" }, { key: "ready", label: "Ready through" }, { key: "seen", label: "Last seen" }, { key: "verbs", label: "" }]} />
+        <SortableTableHead columns={[{ key: "label", label: Locale.label("screens.label") }, { key: "group", label: Locale.label("screens.calendar") }, { key: "mode", label: Locale.label("screens.mode") }, { key: "now", label: Locale.label("screens.nowPlaying") }, { key: "ready", label: Locale.label("screens.readyThrough") }, { key: "seen", label: Locale.label("screens.lastSeen") }, { key: "verbs", label: "" }]} />
         <TableBody>
           {screens.map((s) => (
             <TableRow key={s.id} data-testid="screen-row">

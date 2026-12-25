@@ -2,7 +2,7 @@ import React from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { Box, Button, Stack, Table, TableBody, TableCell, TableRow, TextField, Typography } from "@mui/material";
 import { Add as AddIcon } from "@mui/icons-material";
-import { ApiHelper } from "@churchapps/apphelper";
+import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { AddBar, EmptyState, HeaderPrimaryButton, PageContainer, PageHeader, SearchField, SortableTableHead, Surface, TextAction, VerbRow, formWidthSx, numericCellSx, tableScrollSx } from "../components/ui";
 import { formatDuration, formatLongDate, invalidate, keys, playlistSeconds, usePlaylists, useScheduleEntries, useScreenGroups, type Playlist } from "../helpers";
 import { duplicatePlaylist, usageLabel } from "./playlistUsage";
@@ -54,34 +54,34 @@ export const PlaylistsPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Playlists" subtitle="Loops of images and videos from your providers">
-        <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openAdd} data-testid="add-playlist-button">Add playlist</HeaderPrimaryButton>
+      <PageHeader title={Locale.label("sections.playlists")} subtitle={Locale.label("playlists.subtitle")}>
+        <HeaderPrimaryButton startIcon={<AddIcon />} onClick={openAdd} data-testid="add-playlist-button">{Locale.label("playlists.add")}</HeaderPrimaryButton>
       </PageHeader>
       <PageContainer>
         <Surface>
           <Stack spacing={3}>
-            <SearchField value={search} onChange={setSearch} placeholder="Search playlists" data-testid="playlists-search" />
-            <Box role="region" aria-label="Playlists" tabIndex={0} sx={tableScrollSx}>
+            <SearchField value={search} onChange={setSearch} placeholder={Locale.label("playlists.search")} data-testid="playlists-search" />
+            <Box role="region" aria-label={Locale.label("sections.playlists")} tabIndex={0} sx={tableScrollSx}>
               <Table>
-                <SortableTableHead columns={[{ key: "name", label: "Name" }, { key: "items", label: "Items", align: "right" }, { key: "duration", label: "Duration", align: "right" }, { key: "usedBy", label: "Used by" }, { key: "updated", label: "Updated" }, { key: "verbs", label: "" }]} />
+                <SortableTableHead columns={[{ key: "name", label: Locale.label("common.name") }, { key: "items", label: Locale.label("common.items"), align: "right" }, { key: "duration", label: Locale.label("playlists.duration"), align: "right" }, { key: "usedBy", label: Locale.label("playlists.usedBy") }, { key: "updated", label: Locale.label("playlists.updated") }, { key: "verbs", label: "" }]} />
                 <TableBody>
                   {filtered.length === 0 && (
                     <TableRow>
-                      <EmptyState variant="table" colSpan={6} title={playlists.length ? "No playlists match." : playlistsQuery.isFetching ? "Loading…" : "No playlists yet."} description={playlists.length ? undefined : "A playlist is a loop of images and videos. Add one, then pick files from a provider."} />
+                      <EmptyState variant="table" colSpan={6} title={playlists.length ? Locale.label("playlists.noMatch") : playlistsQuery.isFetching ? Locale.label("common.loading") : Locale.label("playlists.empty")} description={playlists.length ? undefined : Locale.label("playlists.emptyHelp")} />
                     </TableRow>
                   )}
                   {filtered.map((p) => (
                     <TableRow key={p.id} data-testid="playlist-row">
-                      <TableCell><TextAction small component={RouterLink} to={"/playlists/" + p.id}>{p.name || "Untitled"}</TextAction></TableCell>
+                      <TableCell><TextAction small component={RouterLink} to={"/playlists/" + p.id}>{p.name || Locale.label("common.untitled")}</TextAction></TableCell>
                       <TableCell sx={numericCellSx}>{p.items?.length || 0}</TableCell>
                       <TableCell sx={numericCellSx}>{formatDuration(playlistSeconds(p.items))}</TableCell>
-                      <TableCell>{usageLabel(p, entries, groups) || <Typography component="span" variant="body2" color="text.secondary">Not on a calendar</Typography>}</TableCell>
+                      <TableCell>{usageLabel(p, entries, groups) || <Typography component="span" variant="body2" color="text.secondary">{Locale.label("playlists.notScheduled")}</Typography>}</TableCell>
                       <TableCell>{formatLongDate(p.updatedAt)}</TableCell>
                       <TableCell align="right">
                         <VerbRow sx={{ justifyContent: "flex-end" }}>
-                          {(p.items?.length || 0) > 0 && <TextAction small component={RouterLink} to={"/present/playlist/" + p.id}>Present</TextAction>}
-                          <TextAction small component={RouterLink} to={"/playlists/" + p.id}>Edit</TextAction>
-                          <TextAction small onClick={() => handleDuplicate(p)}>Duplicate</TextAction>
+                          {(p.items?.length || 0) > 0 && <TextAction small component={RouterLink} to={"/present/playlist/" + p.id}>{Locale.label("common.present")}</TextAction>}
+                          <TextAction small component={RouterLink} to={"/playlists/" + p.id}>{Locale.label("common.edit")}</TextAction>
+                          <TextAction small onClick={() => handleDuplicate(p)}>{Locale.label("common.duplicate")}</TextAction>
                         </VerbRow>
                       </TableCell>
                     </TableRow>
@@ -90,12 +90,12 @@ export const PlaylistsPage: React.FC = () => {
               </Table>
             </Box>
             {adding && (
-              <AddBar title="Add playlist" sx={{ mt: 0 }}>
+              <AddBar title={Locale.label("playlists.add")} sx={{ mt: 0 }}>
                 <Box component="form" id="addPlaylistForm" onSubmit={handleCreate} noValidate sx={formWidthSx}>
-                  <TextField fullWidth autoFocus margin="none" label="Name" placeholder="Welcome loop" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { "data-testid": "new-playlist-name" } }} />
+                  <TextField fullWidth autoFocus margin="none" label={Locale.label("common.name")} placeholder={Locale.label("playlists.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { "data-testid": "new-playlist-name" } }} />
                   <Stack direction="row" spacing={1.5} sx={{ mt: 2 }}>
-                    <Button type="submit" variant="contained" disabled={saving || !name.trim()} data-testid="create-playlist">Add playlist</Button>
-                    <Button variant="outlined" onClick={() => { setAdding(false); setName(""); }}>Cancel</Button>
+                    <Button type="submit" variant="contained" disabled={saving || !name.trim()} data-testid="create-playlist">{Locale.label("playlists.add")}</Button>
+                    <Button variant="outlined" onClick={() => { setAdding(false); setName(""); }}>{Locale.label("common.cancel")}</Button>
                   </Stack>
                 </Box>
               </AddBar>

@@ -10,6 +10,7 @@ import { UserProvider } from "./UserContext";
 import { ThemeContextProvider, useThemeMode } from "./ThemeContext";
 import { createAppTheme } from "./helpers/Themes";
 import { queryClient } from "./queryClient";
+import { RtlStyles } from "./i18n/RtlStyles";
 
 const ThemedApp: React.FC = () => {
   const { mode, themeId, brandColor } = useThemeMode();
@@ -36,8 +37,10 @@ const ThemedApp: React.FC = () => {
 };
 
 const App: React.FC = () => (
-  <ThemeContextProvider>
-    <ThemedApp />
-  </ThemeContextProvider>
+  <RtlStyles>
+    <ThemeContextProvider>
+      <ThemedApp />
+    </ThemeContextProvider>
+  </RtlStyles>
 );
 export default App;
