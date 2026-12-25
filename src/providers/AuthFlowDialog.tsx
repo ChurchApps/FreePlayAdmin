@@ -5,6 +5,7 @@ import { Locale } from "@churchapps/apphelper";
 import { AppIconButton } from "../components/ui/AppIconButton";
 import { ProviderLogo } from "./ProviderLogo";
 import { type ProviderInfo, type DeviceAuthorizationResponse } from "@churchapps/content-providers";
+import { fill } from "../i18n";
 
 export type AuthStatus = "idle" | "loading" | "device_flow" | "pkce_waiting" | "form_login" | "success" | "error";
 
@@ -62,7 +63,7 @@ export const AuthFlowDialog: React.FC<Props> = ({
         <Stack direction="row" alignItems="center" spacing={2}>
           <ProviderLogo provider={provider} width={48} height={36} />
           <span>
-            {Locale.label("plans.contentProviderAuth.linkAccount") || "Link"} {provider?.name}
+            {fill(Locale.label("plans.contentProviderAuth.connectTo"), { name: provider?.name })}
           </span>
         </Stack>
       </DialogTitle>

@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { CheckCircle as DoneIcon, RadioButtonUnchecked as TodoIcon } from "@mui/icons-material";
 import { Link as RouterLink } from "react-router-dom";
+import { Locale } from "@churchapps/apphelper";
 import { TextAction } from "../../components/ui";
 
 export interface GetStartedStep {
@@ -29,8 +30,8 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => 
   return (
     <Box data-testid="get-started">
       <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 1.5 }}>
-        <Typography variant="h3" component="h2">Get started</Typography>
-        <TextAction small onClick={hide}>Hide</TextAction>
+        <Typography variant="h3" component="h2">{Locale.label("getStarted.title")}</Typography>
+        <TextAction small onClick={hide}>{Locale.label("getStarted.hide")}</TextAction>
       </Stack>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
         {steps.map((s) => (

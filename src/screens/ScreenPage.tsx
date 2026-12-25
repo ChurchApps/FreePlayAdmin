@@ -2,17 +2,18 @@ import React from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import { Alert, Box, Button, Menu, MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
 import { Edit as EditIcon, ExpandMore as ExpandIcon, PlayArrow as PlayIcon, Sync as SyncIcon, Tv as TvIcon } from "@mui/icons-material";
-import { ApiHelper } from "@churchapps/apphelper";
+import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { ConfirmDialog, PageContainer, Pill, RecordHeading, RecordLayout, StatusBadge, TextAction, tableScrollSx } from "../components/ui";
 import { usePageTitle } from "../components/PageTitle";
 import {
-  activeOccurrence, describeTarget, expandEntries, formatBytes, formatLongDate, formatWallDay, formatWallTime, invalidate, isOnline, isScheduled, keys, missingCount, nowPlayingTitle, nowWall,
-  parseDeviceInfo, relativeAgo, staleCount, staleLabel, TARGET_KINDS, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens, type Screen
+  activeOccurrence, describeTarget, expandEntries, formatBytes, formatLongDate, formatWallDay, formatWallTime, invalidate, isOnline, isScheduled, keys, missingCount, missingLabel, nowPlayingTitle, nowWall,
+  parseDeviceInfo, relativeAgo, staleCount, staleLabel, targetKind, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens, type Screen
 } from "../helpers";
 import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { ModeBadge } from "./components/ScreenTable";
 import { ScreenEditSheet, screenGroupId } from "./components/ScreenEditSheet";
 import { unpairScreen } from "./components/pairing";
+import { dateLocale, fill, plural } from "../i18n";
 
 const KeyValue: React.FC<{ k: string; children: React.ReactNode }> = ({ k, children }) => (
   <Box>
@@ -22,12 +23,12 @@ const KeyValue: React.FC<{ k: string; children: React.ReactNode }> = ({ k, child
 );
 
 const statusLine = (screen: Screen) => {
-  const missing = missingCount(screen);
-  const seen = "last seen " + relativeAgo(screen.lastActiveDate).toLowerCase();
-  if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{"Offline · " + seen}</StatusBadge>;
-  if (missing > 0) return <StatusBadge tone="warning" variant="dot">{`${missing} file${missing === 1 ? "" : "s"} missing · ${seen}`}</StatusBadge>;
+  const ago = relativeAgo(screen.lastActiveDate);
+  const seen = fill(Locale.label("screens.lastSeenAgo"), { ago: ago.charAt(0).toLowerCase() + ago.slice(1) });
+  if (!isOnline(screen)) return <StatusBadge tone="danger" variant="dot">{Locale.label("screens.offline") + " · " + seen}</StatusBadge>;
+  if (missingCount(screen) > 0) return <StatusBadge tone="warning" variant="dot">{missingLabel(screen) + " · " + seen}</StatusBadge>;
   if (staleCount(screen) > 0) return <StatusBadge tone="warning" variant="dot">{staleLabel(screen) + " · " + seen}</StatusBadge>;
-  return <StatusBadge tone="success" variant="dot">{"Online · " + seen}</StatusBadge>;
+  return <StatusBadge tone="success" variant="dot">{Locale.label("screens.online") + " · " + seen}</StatusBadge>;
 };
 
 export const ScreenPage: React.FC = () => {
@@ -35,7 +36,7 @@ export const ScreenPage: React.FC = () => {
   const navigate = useNavigate();
   const screensQuery = useScreens();
   const screen = (screensQuery.data || []).find((s) => s.id === id);
-  usePageTitle(screen?.label || "Screen");
+  usePageTitle(screen?.label || Locale.label("screens.screen"));
 
   const groups = useScreenGroups().data || [];
   const playlists = usePlaylists().data || [];
@@ -65,8 +66,8 @@ export const ScreenPage: React.FC = () => {
   if (!screen) {
     return (
       <PageContainer>
-        <Typography color="text.secondary">{screensQuery.isFetching ? "Loading…" : "That screen isn't paired to this church."}</Typography>
-        <TextAction component={RouterLink} to="/screens">← Back to Screens</TextAction>
+        <Typography color="text.secondary">{screensQuery.isFetching ? Locale.label("common.loading") : Locale.label("screens.notFound")}</Typography>
+        <TextAction component={RouterLink} to="/screens">{"← " + Locale.label("screens.back")}</TextAction>
       </PageContainer>
     );
   }
@@ -93,19 +94,19 @@ export const ScreenPage: React.FC = () => {
     try {
       await ApiHelper.post("/screens/sync", { screenId: screen.id }, "DoingApi");
       await invalidate(keys.screens);
-      setToast("Sync requested — this screen will check for new content within 5 minutes.");
+      setToast(Locale.label("screens.syncRequested"));
     } catch {
-      setToast("Couldn't request a sync. Please try again.");
+      setToast(Locale.label("screens.syncFailed"));
     } finally {
       setSyncing(false);
     }
   };
 
 
-  const nowLabel = timeline.active ? describeTarget(timeline.active.entry, ctx) : defaultLoop?.name || "Nothing (screen is dark)";
+  const nowLabel = timeline.active ? describeTarget(timeline.active.entry, ctx) : defaultLoop?.name || Locale.label("screens.nothingPlaying");
   const nowDetail = timeline.active
-    ? `${TARGET_KINDS[timeline.active.entry.targetType || "playlist"]} · until ${formatWallTime(timeline.active.end)} ${formatWallDay(timeline.active.end)}`
-    : defaultLoop ? "Default loop" + (timeline.upcoming[0] ? ` · looping until ${formatWallTime(timeline.upcoming[0].start)} ${formatWallDay(timeline.upcoming[0].start)}` : "") : "No default loop on this calendar";
+    ? targetKind(timeline.active.entry.targetType) + " · " + fill(Locale.label("screens.until"), { time: `${formatWallTime(timeline.active.end)} ${formatWallDay(timeline.active.end)}` })
+    : defaultLoop ? Locale.label("calendars.defaultLoop") + (timeline.upcoming[0] ? " · " + fill(Locale.label("screens.loopingUntil"), { time: `${formatWallTime(timeline.upcoming[0].start)} ${formatWallDay(timeline.upcoming[0].start)}` }) : "") : Locale.label("screens.noLoop");
 
   const identity = (
     <Stack spacing={1.5}>
@@ -113,25 +114,25 @@ export const ScreenPage: React.FC = () => {
         <TvIcon sx={{ fontSize: 44 }} />
       </Box>
       <Box>
-        <Typography variant="h1" sx={{ overflowWrap: "anywhere" }}>{screen.label || "Unnamed screen"}</Typography>
+        <Typography variant="h1" sx={{ overflowWrap: "anywhere" }}>{screen.label || Locale.label("screens.unnamed")}</Typography>
         <Typography variant="body2" color="text.secondary">{[info.model || info.platform, screen.status?.appVersion && "FreePlay " + screen.status.appVersion].filter(Boolean).join(" · ")}</Typography>
       </Box>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-        {group && isScheduled(screen) && <TextAction small component={RouterLink} to={"/calendars?calendar=" + group.id}><Pill tone="primary">{group.name + " calendar"}</Pill></TextAction>}
-        <Pill>{isScheduled(screen) ? "Scheduled" : "Manual"}</Pill>
+        {group && isScheduled(screen) && <TextAction small component={RouterLink} to={"/calendars?calendar=" + group.id}><Pill tone="primary">{fill(Locale.label("screens.calendarName"), { name: group.name })}</Pill></TextAction>}
+        <Pill>{isScheduled(screen) ? Locale.label("screens.scheduled") : Locale.label("screens.manual")}</Pill>
       </Stack>
       <Box>{statusLine(screen)}</Box>
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ pt: 1 }}>
-        {isScheduled(screen) && <Button variant="contained" startIcon={<PlayIcon />} component={RouterLink} to={"/present/screen/" + screen.deviceId} data-testid="present-screen">Present in browser</Button>}
-        {isScheduled(screen) && <Button variant="outlined" startIcon={<SyncIcon />} onClick={handleSync} disabled={syncing} data-testid="sync-screen">{syncing ? "Requesting…" : "Sync now"}</Button>}
-        <Button variant="outlined" startIcon={<EditIcon />} onClick={() => setEditing(true)} data-testid="edit-screen">Edit</Button>
-        <Button variant="outlined" endIcon={<ExpandIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)} data-testid="screen-more">More</Button>
+        {isScheduled(screen) && <Button variant="contained" startIcon={<PlayIcon />} component={RouterLink} to={"/present/screen/" + screen.deviceId} data-testid="present-screen">{Locale.label("screens.presentInBrowser")}</Button>}
+        {isScheduled(screen) && <Button variant="outlined" startIcon={<SyncIcon />} onClick={handleSync} disabled={syncing} data-testid="sync-screen">{syncing ? Locale.label("screens.requesting") : Locale.label("screens.syncNow")}</Button>}
+        <Button variant="outlined" startIcon={<EditIcon />} onClick={() => setEditing(true)} data-testid="edit-screen">{Locale.label("common.edit")}</Button>
+        <Button variant="outlined" endIcon={<ExpandIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)} data-testid="screen-more">{Locale.label("common.more")}</Button>
       </Stack>
       <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
-        <MenuItem onClick={() => { setMenuAnchor(null); setConfirmUnpair(true); }}>Unpair</MenuItem>
+        <MenuItem onClick={() => { setMenuAnchor(null); setConfirmUnpair(true); }}>{Locale.label("screens.unpair")}</MenuItem>
       </Menu>
       <Box sx={{ pt: 2, mt: 1, borderTop: 1, borderColor: "divider" }}>
-        <KeyValue k="Paired">{formatLongDate(screen.registrationDate) || "—"}</KeyValue>
+        <KeyValue k={Locale.label("screens.paired")}>{formatLongDate(screen.registrationDate) || "—"}</KeyValue>
       </Box>
     </Stack>
   );
@@ -139,12 +140,12 @@ export const ScreenPage: React.FC = () => {
   return (
     <PageContainer>
       <Box sx={{ mb: 2, typography: "body2", color: "text.secondary" }}>
-        <TextAction small component={RouterLink} to="/screens">Screens</TextAction> › {screen.label || "Unnamed screen"}
+        <TextAction small component={RouterLink} to="/screens">{Locale.label("sections.screens")}</TextAction> › {screen.label || Locale.label("screens.unnamed")}
       </Box>
       <RecordLayout identity={identity}>
         {isScheduled(screen) ? (
           <Box component="section">
-            <RecordHeading label="Now and next"><TextAction small component={RouterLink} to={"/calendars?calendar=" + groupId}>{"Open " + (group?.name || "") + " calendar"}</TextAction></RecordHeading>
+            <RecordHeading label={Locale.label("screens.nowAndNext")}><TextAction small component={RouterLink} to={"/calendars?calendar=" + groupId}>{fill(Locale.label("screens.openCalendar"), { name: group?.name })}</TextAction></RecordHeading>
             <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
               <Box sx={{ width: 160, height: 90, borderRadius: "var(--b1-radius-control)", bgcolor: "var(--b1-wash)", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }} data-testid="now-playing-thumb">
                 {nowThumb ? <Box component="img" src={nowThumb} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <TvIcon sx={{ fontSize: 40, color: "text.secondary" }} />}
@@ -155,14 +156,14 @@ export const ScreenPage: React.FC = () => {
               </Box>
             </Stack>
             {timeline.upcoming.length === 0
-              ? <Typography variant="body2" color="text.secondary">Nothing else scheduled in the next 7 days.</Typography>
+              ? <Typography variant="body2" color="text.secondary">{Locale.label("screens.nothingElse")}</Typography>
               : (
                 <Stack spacing={1}>
                   {timeline.upcoming.map((o) => (
                     <Stack key={(o.entry.id || "") + o.start.getTime()} direction="row" spacing={2} alignItems="center">
                       <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 110 }}>{formatWallDay(o.start)} {formatWallTime(o.start)}</Typography>
                       <Typography variant="body2" sx={{ flex: 1 }}>{describeTarget(o.entry, ctx)}</Typography>
-                      <StatusBadge>{TARGET_KINDS[o.entry.targetType || "playlist"]}</StatusBadge>
+                      <StatusBadge>{targetKind(o.entry.targetType)}</StatusBadge>
                     </Stack>
                   ))}
                 </Stack>
@@ -170,32 +171,32 @@ export const ScreenPage: React.FC = () => {
           </Box>
         ) : (
           <Box component="section">
-            <RecordHeading label="Manual mode" />
-            <Typography color="text.secondary">Someone browses and plays content with the TV remote instead of following a calendar. Switch to Scheduled under Edit to put this screen on a calendar.</Typography>
+            <RecordHeading label={Locale.label("screens.manualMode")} />
+            <Typography color="text.secondary">{Locale.label("screens.manualHelp") + " " + Locale.label("screens.manualSwitch")}</Typography>
           </Box>
         )}
         {isScheduled(screen) && (
           <Box component="section">
-            <RecordHeading label="Downloads">
+            <RecordHeading label={Locale.label("screens.downloads")}>
               {missingCount(screen) > 0
-                ? <StatusBadge tone="warning" variant="dot">{missingCount(screen)} file{missingCount(screen) === 1 ? "" : "s"} missing</StatusBadge>
-                : screen.status?.readyThrough && <StatusBadge tone="success" variant="dot">{"Ready through " + formatLongDate(screen.status.readyThrough)}</StatusBadge>}
+                ? <StatusBadge tone="warning" variant="dot">{missingLabel(screen)}</StatusBadge>
+                : screen.status?.readyThrough && <StatusBadge tone="success" variant="dot">{fill(Locale.label("screens.readyThroughDate"), { date: formatLongDate(screen.status.readyThrough) })}</StatusBadge>}
             </RecordHeading>
             {staleCount(screen) > 0 && (
               <Alert severity="warning" sx={{ mb: 2 }} data-testid="screen-stale">
-                {`${staleLabel(screen)} from the provider, so the screen keeps the last version it downloaded.`}
+                {plural(staleCount(screen), Locale.label("screens.staleHelp.one"), Locale.label("screens.staleHelp.other"))}
                 {screen.status?.stale?.some(Boolean) && " " + screen.status.stale.filter(Boolean).join(", ")}
               </Alert>
             )}
             {missingList.length > 0 ? (
               <Box sx={tableScrollSx}>
                 <Table size="small">
-                  <TableHead><TableRow><TableCell>File</TableCell><TableCell>Status</TableCell></TableRow></TableHead>
+                  <TableHead><TableRow><TableCell>{Locale.label("screens.file")}</TableCell><TableCell>{Locale.label("screens.status")}</TableCell></TableRow></TableHead>
                   <TableBody>
                     {missingList.map((m, i) => (
                       <TableRow key={i}>
                         <TableCell>{m}</TableCell>
-                        <TableCell><StatusBadge tone="danger">Missing</StatusBadge></TableCell>
+                        <TableCell><StatusBadge tone="danger">{Locale.label("screens.fileMissing")}</StatusBadge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -203,32 +204,32 @@ export const ScreenPage: React.FC = () => {
               </Box>
             ) : (
               <Typography variant="body2" color="text.secondary">
-                {screen.status ? (missingCount(screen) > 0 ? "The screen hasn't listed which files failed." : "Everything scheduled for the next week is downloaded.") : "This screen hasn't reported its downloads yet."}
+                {screen.status ? (missingCount(screen) > 0 ? Locale.label("screens.failedUnknown") : Locale.label("screens.allDownloaded")) : Locale.label("screens.noReport")}
               </Typography>
             )}
           </Box>
         )}
         <Box component="section">
-          <RecordHeading label="Device" />
+          <RecordHeading label={Locale.label("screens.device")} />
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-            <KeyValue k="Device ID"><code>{screen.deviceId}</code></KeyValue>
-            <KeyValue k="Platform">{[info.platform, info.os].filter(Boolean).join(" ") || "—"}</KeyValue>
-            <KeyValue k="Model">{info.model || "—"}</KeyValue>
-            <KeyValue k="App version">{screen.status?.appVersion || "—"}</KeyValue>
-            <KeyValue k="IP address">{screen.ipAddress || "—"}</KeyValue>
-            <KeyValue k="Schedule sync">{isScheduled(screen) ? "Every 5 min" + (screen.status?.manifestRev ? ` · rev ${String(screen.status.manifestRev).slice(0, 7)}` : "") : "Manual mode"}</KeyValue>
-            <KeyValue k="Storage">{status?.freeBytes === undefined ? "—" : [status.usedBytes !== undefined && formatBytes(status.usedBytes) + " used", formatBytes(status.freeBytes) + " free"].filter(Boolean).join(" · ")}</KeyValue>
-            <KeyValue k="Last seen">{relativeAgo(screen.lastActiveDate)}</KeyValue>
-            <KeyValue k="Mode"><ModeBadge screen={screen} /></KeyValue>
+            <KeyValue k={Locale.label("screens.deviceId")}><code>{screen.deviceId}</code></KeyValue>
+            <KeyValue k={Locale.label("screens.platform")}>{[info.platform, info.os].filter(Boolean).join(" ") || "—"}</KeyValue>
+            <KeyValue k={Locale.label("screens.model")}>{info.model || "—"}</KeyValue>
+            <KeyValue k={Locale.label("screens.appVersion")}>{screen.status?.appVersion || "—"}</KeyValue>
+            <KeyValue k={Locale.label("screens.ipAddress")}>{screen.ipAddress || "—"}</KeyValue>
+            <KeyValue k={Locale.label("screens.scheduleSync")}>{isScheduled(screen) ? Locale.label("screens.everyFive") + (screen.status?.manifestRev ? " · " + fill(Locale.label("screens.revision"), { id: String(screen.status.manifestRev).slice(0, 7) }) : "") : Locale.label("screens.manualMode")}</KeyValue>
+            <KeyValue k={Locale.label("screens.storage")}>{status?.freeBytes === undefined ? "—" : [status.usedBytes !== undefined && fill(Locale.label("screens.used"), { size: formatBytes(status.usedBytes) }), fill(Locale.label("screens.free"), { size: formatBytes(status.freeBytes) })].filter(Boolean).join(" · ")}</KeyValue>
+            <KeyValue k={Locale.label("screens.lastSeen")}>{relativeAgo(screen.lastActiveDate)}</KeyValue>
+            <KeyValue k={Locale.label("screens.mode")}><ModeBadge screen={screen} /></KeyValue>
           </Box>
         </Box>
         {recent.length > 0 && (
           <Box component="section">
-            <RecordHeading label="Recent" />
+            <RecordHeading label={Locale.label("screens.recent")} />
             <Stack spacing={0.5}>
               {recent.slice(0, 10).map((r, i) => (
                 <Typography key={i} variant="body2" color="text.secondary">
-                  {typeof r === "string" ? r : [r.date && new Date(r.date).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), r.message].filter(Boolean).join(" — ")}
+                  {typeof r === "string" ? r : [r.date && new Date(r.date).toLocaleString(dateLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), r.message].filter(Boolean).join(" — ")}
                 </Typography>
               ))}
             </Stack>
@@ -236,7 +237,7 @@ export const ScreenPage: React.FC = () => {
         )}
       </RecordLayout>
       <ScreenEditSheet screen={editing ? screen : null} groups={groups} onClose={() => setEditing(false)} />
-      <ConfirmDialog open={confirmUnpair} destructive title={`Unpair ${screen.label || "this screen"}?`} message="The TV goes back to its pairing code. Pair it again to bring it back." confirmLabel="Unpair" onConfirm={handleUnpair} onCancel={() => setConfirmUnpair(false)} />
+      <ConfirmDialog open={confirmUnpair} destructive title={screen.label ? fill(Locale.label("screens.unpairTitle"), { name: screen.label }) : Locale.label("screens.unpairThis")} message={Locale.label("screens.unpairMessage")} confirmLabel={Locale.label("screens.unpair")} onConfirm={handleUnpair} onCancel={() => setConfirmUnpair(false)} />
       <Snackbar open={!!toast} autoHideDuration={4000} onClose={() => setToast("")} message={toast} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} />
     </PageContainer>
   );

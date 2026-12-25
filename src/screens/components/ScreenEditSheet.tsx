@@ -1,5 +1,6 @@
 import React from "react";
 import { TextField } from "@mui/material";
+import { Locale } from "@churchapps/apphelper";
 import { Sheet } from "../../components/ui";
 import { invalidate, isScheduled, keys, type Screen, type ScreenGroup } from "../../helpers";
 import { GroupField, ModeField } from "./ScreenFields";
@@ -32,7 +33,7 @@ export const ScreenEditSheet: React.FC<Props> = ({ screen, groups, onClose }) =>
   const handleSubmit = async () => {
     if (!screen?.id) return;
     if (mode === "scheduled" && groupId === NEW_GROUP && !newGroupName.trim()) {
-      setError("Name the new calendar.");
+      setError(Locale.label("pair.nameCalendar"));
       throw new Error("validation");
     }
     const gid = mode === "scheduled" ? await ensureGroup(groupId, newGroupName) : "";
@@ -44,8 +45,8 @@ export const ScreenEditSheet: React.FC<Props> = ({ screen, groups, onClose }) =>
   const groupName = groupId === NEW_GROUP ? newGroupName : groups.find((g) => g.id === groupId)?.name;
 
   return (
-    <Sheet open={!!screen} title="Edit screen" onClose={onClose} onSubmit={handleSubmit} error={error} maxWidth="sm" data-testid="screen-edit-sheet">
-      <TextField fullWidth margin="none" label="Label" placeholder="Lobby left" value={label} onChange={(e) => setLabel(e.target.value)} />
+    <Sheet open={!!screen} title={Locale.label("screens.edit")} onClose={onClose} onSubmit={handleSubmit} error={error} maxWidth="sm" data-testid="screen-edit-sheet">
+      <TextField fullWidth margin="none" label={Locale.label("screens.label")} placeholder={Locale.label("screens.labelPlaceholder")} value={label} onChange={(e) => setLabel(e.target.value)} />
       <GroupField groups={groups} value={groupId} onChange={setGroupId} newName={newGroupName} onNewNameChange={setNewGroupName} disabled={mode === "manual"} />
       <ModeField value={mode} onChange={setMode} groupName={groupName} />
     </Sheet>

@@ -1,4 +1,5 @@
-import { CommonEnvironmentHelper, ApiHelper, Locale } from "@churchapps/apphelper";
+import { CommonEnvironmentHelper, ApiHelper } from "@churchapps/apphelper";
+import { initLocale } from "../i18n";
 
 export class EnvironmentHelper {
   static B1AdminUrl = "";
@@ -16,6 +17,6 @@ export class EnvironmentHelper {
       { keyName: "DoingApi", url: CommonEnvironmentHelper.DoingApi, jwt: "", permissions: [] }
     ];
 
-    await Locale.init([`/locales/{{lng}}.json?v=1`, `/apphelper/locales/{{lng}}.json`]);
+    await initLocale();
   };
 }

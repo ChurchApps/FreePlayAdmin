@@ -1,4 +1,4 @@
-import { ApiHelper } from "@churchapps/apphelper";
+import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { type GenericSettingInterface } from "@churchapps/helpers";
 import {
   fetchProviderConfig,
@@ -11,6 +11,7 @@ import {
   type ManifestProvider,
   type ProviderManifest
 } from "@churchapps/content-providers";
+import { fill } from "../i18n";
 
 // Same church setting B1Admin writes, so a provider added in either app shows up in both (and DoingApi resolves it server-side).
 export const CUSTOM_CONTENT_PROVIDERS_SETTING_KEY = "customContentProviders";
@@ -187,18 +188,18 @@ export class CustomProvidersHelper {
   /** Validates and registers the manifest at `rawUrl`, then saves it to the church's settings. Throws a user-facing message on failure. */
   static async addChurchCustomProvider(churchId: string, rawUrl: string): Promise<{ entry: CustomContentProviderEntry; provider: ManifestProvider }> {
     const url = rawUrl.trim();
-    if (!url) throw new Error("Enter the provider's JSON URL.");
-    if (!url.startsWith("https://")) throw new Error("The provider URL must start with https://");
+    if (!url) throw new Error(Locale.label("customProviders.urlRequired"));
+    if (!url.startsWith("https://")) throw new Error(Locale.label("customProviders.urlHttps"));
     try {
       new URL(url);
     } catch {
-      throw new Error("Enter a valid https:// URL.");
+      throw new Error(Locale.label("customProviders.urlInvalid"));
     }
 
     // Fetch without registering so a manifest reusing a built-in id can't replace that provider.
     const fetched = await fetchProviderConfig(url, { allowUnverified: true, register: false });
     if (BUNDLED_PROVIDER_IDS.has(fetched.manifest.id)) {
-      throw new Error(`"${fetched.manifest.id}" is already a built-in provider. Give your provider a different id.`);
+      throw new Error(fill(Locale.label("customProviders.builtInId"), { id: fetched.manifest.id }));
     }
     const entry: CustomContentProviderEntry = { id: fetched.manifest.id, name: fetched.manifest.name, url };
     const updated = await saveEntries(churchId, (current) => [...current.filter((e) => e.id !== entry.id && e.url !== url), entry]);
@@ -224,7 +225,7 @@ export class CustomProvidersHelper {
 
   static async refreshChurchCustomProvider(churchId: string, id: string): Promise<CustomContentProviderEntry> {
     const existing = churchEntries.find((e) => e.id === id);
-    if (!existing) throw new Error("Custom provider not found.");
+    if (!existing) throw new Error(Locale.label("customProviders.notFound"));
     const { entry } = await this.addChurchCustomProvider(churchId, existing.url);
     return entry;
   }

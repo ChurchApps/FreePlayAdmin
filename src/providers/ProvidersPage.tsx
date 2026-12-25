@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Button, Snackbar, Stack, Typography } from "@mui/material";
 import { Lan as LanIcon } from "@mui/icons-material";
 import { type ProviderInfo } from "@churchapps/content-providers";
+import { Locale } from "@churchapps/apphelper";
 import { ConfirmDialog, PageContainer, PageHeader, Pill, StatusBadge, Surface, TextAction, VerbRow } from "../components/ui";
 import { ContentProviderAuthHelper, CustomProvidersHelper, formatLongDate, type ContentProviderAuthInterface } from "../helpers";
 import { AuthFlowDialog } from "./AuthFlowDialog";
@@ -10,14 +11,17 @@ import { ProviderLogo } from "./ProviderLogo";
 import { ProviderBrowseDialog } from "./ProviderBrowser";
 import { isLanProvider, useProviders } from "./useProviders";
 import { useProviderConnect } from "./useProviderConnect";
+import { fill } from "../i18n";
+
+const signIn = (name: string) => fill(Locale.label("providers.signInPopup"), { name });
 
 const signInLabel = (p: ProviderInfo) => {
-  if (p.id === "googledrive") return "Sign in with Google · opens a popup";
-  if (p.id === "onedrive") return "Sign in with Microsoft · opens a popup";
-  if (p.authTypes.includes("device_flow")) return `Sign in with your ${p.name} account`;
-  if (p.authTypes.includes("form_login")) return `Sign in with your ${p.name} email and password`;
-  if (p.authTypes.includes("oauth_pkce")) return `Sign in with ${p.name} · opens a popup`;
-  return `Sign in with your ${p.name} account`;
+  if (p.id === "googledrive") return signIn("Google");
+  if (p.id === "onedrive") return signIn("Microsoft");
+  if (p.authTypes.includes("device_flow")) return fill(Locale.label("providers.signInAccount"), { name: p.name });
+  if (p.authTypes.includes("form_login")) return fill(Locale.label("providers.signInPassword"), { name: p.name });
+  if (p.authTypes.includes("oauth_pkce")) return signIn(p.name);
+  return fill(Locale.label("providers.signInAccount"), { name: p.name });
 };
 
 export const ProvidersPage: React.FC = () => {
@@ -39,7 +43,7 @@ export const ProvidersPage: React.FC = () => {
     setUnlinking(null);
     if (!target?.link.id) return;
     await ContentProviderAuthHelper.removeAuth(target.link.id);
-    setToast(`Unlinked ${target.provider.name}`);
+    setToast(fill(Locale.label("providers.unlinked"), { name: target.provider.name }));
     refetch();
   };
 
@@ -47,7 +51,7 @@ export const ProvidersPage: React.FC = () => {
     setBusyId(p.id);
     try {
       const refreshed = await ContentProviderAuthHelper.refresh(p.id);
-      setToast(refreshed ? `Refreshed ${p.name}` : `Couldn't refresh ${p.name}`);
+      setToast(fill(refreshed ? Locale.label("providers.refreshed") : Locale.label("providers.refreshFailed"), { name: p.name }));
     } finally {
       setBusyId(null);
       refetch();
@@ -59,15 +63,15 @@ export const ProvidersPage: React.FC = () => {
       return (
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ color: "text.secondary" }}>
           <LanIcon sx={{ fontSize: 16 }} />
-          <span>On your church network · each TV finds it itself. Nothing to connect here.</span>
+          <span>{Locale.label("providers.lanHelp")}</span>
         </Stack>
       );
     }
-    if (!p.requiresAuth) return <StatusBadge tone="success" variant="dot">Public · no sign-in needed</StatusBadge>;
-    if (link?.refreshFailed) return <StatusBadge tone="danger" variant="dot">Sign-in expired · reconnect so screens can keep updating</StatusBadge>;
+    if (!p.requiresAuth) return <StatusBadge tone="success" variant="dot">{Locale.label("providers.public")}</StatusBadge>;
+    if (link?.refreshFailed) return <StatusBadge tone="danger" variant="dot">{Locale.label("providers.expired")}</StatusBadge>;
     if (link) {
-      const expires = link.expiresAt ? " · expires " + formatLongDate(link.expiresAt) : "";
-      return <StatusBadge tone="success" variant="dot">{"Account linked" + expires}</StatusBadge>;
+      const expires = link.expiresAt ? " · " + fill(Locale.label("providers.expires"), { date: formatLongDate(link.expiresAt) }) : "";
+      return <StatusBadge tone="success" variant="dot">{Locale.label("providers.linked") + expires}</StatusBadge>;
     }
     return signInLabel(p);
   };
@@ -81,17 +85,17 @@ export const ProvidersPage: React.FC = () => {
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <Typography sx={{ fontWeight: 600 }}>{p.name}</Typography>
-            {CustomProvidersHelper.isCustomProvider(p.id) && <Pill>Custom</Pill>}
+            {CustomProvidersHelper.isCustomProvider(p.id) && <Pill>{Locale.label("common.custom")}</Pill>}
           </Stack>
           <Box sx={{ typography: "body2", color: "text.secondary" }}>{statusLine(p, link)}</Box>
         </Box>
         {!lan && (
           <VerbRow plain sx={{ flexShrink: 0, alignItems: "center" }}>
-            {(link || !p.requiresAuth) && <TextAction small onClick={() => setBrowseId(p.id)} data-testid={"browse-" + p.id}>Browse</TextAction>}
-            {link?.refreshFailed && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"reconnect-" + p.id}>Reconnect</Button>}
-            {link && p.requiresAuth && <TextAction small disabled={busyId === p.id} onClick={() => handleRefresh(p)}>Refresh</TextAction>}
-            {link && p.requiresAuth && <TextAction small onClick={() => setUnlinking({ provider: p, link })}>Unlink</TextAction>}
-            {!link && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"connect-" + p.id}>Connect</Button>}
+            {(link || !p.requiresAuth) && <TextAction small onClick={() => setBrowseId(p.id)} data-testid={"browse-" + p.id}>{Locale.label("common.browse")}</TextAction>}
+            {link?.refreshFailed && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"reconnect-" + p.id}>{Locale.label("providers.reconnect")}</Button>}
+            {link && p.requiresAuth && <TextAction small disabled={busyId === p.id} onClick={() => handleRefresh(p)}>{Locale.label("common.refresh")}</TextAction>}
+            {link && p.requiresAuth && <TextAction small onClick={() => setUnlinking({ provider: p, link })}>{Locale.label("providers.unlink")}</TextAction>}
+            {!link && p.requiresAuth && <Button variant="outlined" size="small" onClick={() => auth.connect(p.id)} data-testid={"connect-" + p.id}>{Locale.label("providers.connect")}</Button>}
           </VerbRow>
         )}
       </Stack>
@@ -102,20 +106,20 @@ export const ProvidersPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Providers" subtitle="Content sources your playlists can pull from · connected for the whole church" />
+      <PageHeader title={Locale.label("sections.providers")} subtitle={Locale.label("providers.subtitle")} />
       <PageContainer>
         <Stack spacing={3}>
           <Surface>
-            <Typography variant="h2" sx={{ mb: 1 }}>Connected</Typography>
-            {connected.length === 0 ? <Typography color="text.secondary" sx={{ py: 1.5 }}>Nothing connected yet. Connect a provider below.</Typography> : connected.map(row)}
+            <Typography variant="h2" sx={{ mb: 1 }}>{Locale.label("providers.connected")}</Typography>
+            {connected.length === 0 ? <Typography color="text.secondary" sx={{ py: 1.5 }}>{Locale.label("providers.noneConnected")}</Typography> : connected.map(row)}
           </Surface>
           <Surface>
-            <Typography variant="h2" sx={{ mb: 1 }}>Available</Typography>
-            {available.length === 0 ? <Typography color="text.secondary" sx={{ py: 1.5 }}>Every provider is connected.</Typography> : available.map(row)}
+            <Typography variant="h2" sx={{ mb: 1 }}>{Locale.label("providers.available")}</Typography>
+            {available.length === 0 ? <Typography color="text.secondary" sx={{ py: 1.5 }}>{Locale.label("providers.allConnected")}</Typography> : available.map(row)}
           </Surface>
           {lanProviders.length > 0 && (
             <Surface>
-              <Typography variant="h2" sx={{ mb: 1 }}>Local network</Typography>
+              <Typography variant="h2" sx={{ mb: 1 }}>{Locale.label("providers.localNetwork")}</Typography>
               {lanProviders.map(row)}
             </Surface>
           )}
@@ -125,15 +129,15 @@ export const ProvidersPage: React.FC = () => {
       <ConfirmDialog
         open={!!unlinking}
         destructive
-        title={`Unlink ${unlinking?.provider.name || "provider"}?`}
-        message="Calendar events and playlists using this provider won't be able to refresh new content until you reconnect it."
-        confirmLabel="Unlink"
+        title={fill(Locale.label("providers.unlinkTitle"), { name: unlinking?.provider.name })}
+        message={Locale.label("providers.unlinkMessage")}
+        confirmLabel={Locale.label("providers.unlink")}
         onConfirm={confirmUnlink}
         onCancel={() => setUnlinking(null)}
       />
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast("")} message={toast} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} />
       <AuthFlowDialog open={!!auth.provider} onClose={auth.close} provider={auth.provider} authStatus={auth.authStatus} deviceFlowData={auth.deviceFlowData} authError={auth.authError} onTryAgain={auth.retry} onFormLoginSubmit={auth.submitLogin} />
-      <ProviderBrowseDialog open={!!browseId} providers={browseProviders} initialProviderId={browseId || undefined} title={browseProviders[0]?.name || "Browse"} onClose={() => setBrowseId(null)} />
+      <ProviderBrowseDialog open={!!browseId} providers={browseProviders} initialProviderId={browseId || undefined} title={browseProviders[0]?.name || Locale.label("common.browse")} onClose={() => setBrowseId(null)} />
     </>
   );
 };

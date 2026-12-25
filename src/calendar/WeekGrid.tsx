@@ -1,6 +1,8 @@
 import React from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
-import { END_BEHAVIOR_SHORT, TARGET_COLORS, formatWallTime, wallDateKey, type Occurrence, type ScheduleEntry } from "../helpers";
+import { Locale } from "@churchapps/apphelper";
+import { TARGET_COLORS, endBehaviorShort, formatWallTime, wallDateKey, type Occurrence, type ScheduleEntry } from "../helpers";
+import { dateLocale, isEnglish } from "../i18n";
 
 const DEFAULT_START_HOUR = 6;
 const DEFAULT_END_HOUR = 22;
@@ -35,6 +37,7 @@ export const hatchSx = { backgroundImage: "repeating-linear-gradient(135deg, var
 const slotLabel = (slot: number, START_HOUR: number) => {
   const minutes = START_HOUR * 60 + slot * 30;
   const h = Math.floor(minutes / 60);
+  if (!isEnglish()) return new Date(Date.UTC(2023, 0, 1, h)).toLocaleTimeString(dateLocale(), { hour: "numeric", timeZone: "UTC" });
   return `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
 };
 
@@ -69,7 +72,7 @@ export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDe
           const isToday = wallDateKey(d) === todayKey;
           return (
             <Box key={d.getTime()} sx={{ py: 1, textAlign: "center", borderBottom: 1, borderLeft: 1, borderColor: "divider", typography: "body2", fontWeight: isToday ? 700 : 600, color: isToday ? "primary.main" : "text.secondary", bgcolor: isToday ? "var(--b1-selected)" : "transparent" }}>
-              {d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" })}
+              {d.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", timeZone: "UTC" })}
             </Box>
           );
         })}
@@ -89,7 +92,7 @@ export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDe
             ))}
             {wallDateKey(d) === todayKey && nowOffset !== null && <Box sx={{ position: "absolute", left: 0, right: 0, top: nowOffset, height: 2, bgcolor: "error.main", zIndex: 3, pointerEvents: "none" }} />}
             {segmentsFor(d).map(({ o, top, height }) => {
-              const rule = o.entry.recurrenceRule ? "weekly" : "once";
+              const rule = o.entry.recurrenceRule ? Locale.label("events.weekly") : Locale.label("events.once");
               return (
                 <ButtonBase
                   key={(o.entry.id || "") + o.start.getTime()}
@@ -99,7 +102,7 @@ export const WeekGrid: React.FC<Props> = ({ weekStart, today, occurrences, hasDe
                   <Typography sx={{ fontSize: 12, fontWeight: 600, lineHeight: "16px" }} noWrap>{describe(o.entry)}</Typography>
                   {height > 30 && (
                     <Typography sx={{ fontSize: 11, lineHeight: "14px", opacity: 0.9 }}>
-                      {`${formatWallTime(o.start)} – ${formatWallTime(o.end)} · ${rule} · ${END_BEHAVIOR_SHORT[o.entry.endBehavior || "loop"]}`}
+                      {`${formatWallTime(o.start)} – ${formatWallTime(o.end)} · ${rule} · ${endBehaviorShort(o.entry.endBehavior)}`}
                     </Typography>
                   )}
                 </ButtonBase>

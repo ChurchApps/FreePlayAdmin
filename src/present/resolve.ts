@@ -1,4 +1,4 @@
-import { ApiHelper } from "@churchapps/apphelper";
+import { ApiHelper, Locale } from "@churchapps/apphelper";
 import { type PlanTypeInterface, type PlaylistItem, type Playlist, type ScheduleEntry } from "../helpers";
 import { folderTitleKey, getPlayableUrl, getProviderPlaylist, lookupFolderTitle } from "../providers/useProviders";
 import { queryClient } from "../queryClient";
@@ -22,7 +22,7 @@ const resolvePlanType = async (planTypeId: string, ministryId?: string): Promise
     attempt(ApiHelper.getAnonymous("/planFeed/signage/" + planTypeId, "DoingApi")),
     attempt(ApiHelper.get("/plans/public/current/" + planTypeId, "DoingApi"))
   ]);
-  const name = feed?.planName || plan?.name || feed?.lessonName || "Current plan";
+  const name = feed?.planName || plan?.name || feed?.lessonName || Locale.label("targets.currentPlanName");
   let messages: SignageMessage[] = feed?.messages || [];
   let lesson: PlaylistItem[] = [];
   if (plan?.id) {
@@ -46,10 +46,10 @@ export const resolveTarget = async (entry: ScheduleEntry, playlists: Playlist[],
       getProviderPlaylist(providerId, providerPath),
       queryClient.fetchQuery({ queryKey: folderTitleKey(providerId, providerPath), queryFn: () => lookupFolderTitle(providerId, providerPath), staleTime: 60 * 60 * 1000 }).catch(() => null)
     ]);
-    return { name: title || decodeURIComponent(providerPath.split("/").filter(Boolean).pop() || "Provider folder"), items: fromFiles(files, entry.providerId, entry.providerPath) };
+    return { name: title || decodeURIComponent(providerPath.split("/").filter(Boolean).pop() || Locale.label("targets.providerFolder")), items: fromFiles(files, entry.providerId, entry.providerPath) };
   }
   const playlist = playlists.find((p) => p.id === entry.targetId);
-  return { name: playlist?.name || "Playlist", items: playlist?.items || [] };
+  return { name: playlist?.name || Locale.label("targets.playlist"), items: playlist?.items || [] };
 };
 
 // Provider links can expire (Drive, OneDrive, Dropbox temp links); re-read the folder and match the file id.

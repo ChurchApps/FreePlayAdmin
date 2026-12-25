@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Locale } from "@churchapps/apphelper";
 import {
   describeTarget, expandEntries, formatWallDay, formatWallTime, keys, nowWall, occurrenceKey, occurrenceToPresent, useChurchTimeZone, useGroupEntries, useMinistries, usePlanTypes, usePlaylists, useScreenGroups, useScreens,
   wallDateKey, type Occurrence, type Playlist, type PlaylistItem
@@ -9,6 +10,7 @@ import { useFolderTitles, useProviders } from "../providers/useProviders";
 import { screenGroupId } from "../screens/components/ScreenEditSheet";
 import { Player } from "./Player";
 import { resolveTarget } from "./resolve";
+import { fill } from "../i18n";
 
 const useExit = () => {
   const navigate = useNavigate();
@@ -25,10 +27,10 @@ export const PresentPlaylistPage: React.FC = () => {
   const playlist = useQuery<Playlist>({ queryKey: keys.playlist(id), enabled: !!id });
   return (
     <Player
-      name={playlist.data?.name || "Playlist"}
+      name={playlist.data?.name || Locale.label("targets.playlist")}
       items={playlist.data?.items || []}
       segmentKey={id}
-      message={playlist.isFetching ? "Loading…" : "This playlist is empty."}
+      message={playlist.isFetching ? Locale.label("common.loading") : Locale.label("player.emptyPlaylist")}
       onExit={onExit}
     />
   );
@@ -83,7 +85,7 @@ export const PresentScreenPage: React.FC = () => {
     let cancelled = false;
     resolveTarget(active.entry, playlists, planTypes)
       .then((r) => { if (!cancelled) setResolved({ key: segmentKey, ...r }); })
-      .catch(() => { if (!cancelled) setResolved({ key: segmentKey, name: "Unavailable", items: [], failed: true }); });
+      .catch(() => { if (!cancelled) setResolved({ key: segmentKey, name: Locale.label("player.unavailable"), items: [], failed: true }); });
     return () => { cancelled = true; };
   }, [segmentKey, content, waiting, attempt]);
 
@@ -104,11 +106,11 @@ export const PresentScreenPage: React.FC = () => {
   const fallback = playlists.find((p) => p.id === group?.defaultPlaylistId);
   const folderTitles = useFolderTitles(entries, providers);
   const ctx = { playlists, planTypes, ministries, providers, folderTitles };
-  const label = screen?.label || "this screen";
-  const subtitle = `Following ${label}'s calendar` + (next ? ` · next: ${describeTarget(next.entry, ctx)} at ${formatWallTime(next.start)} ${formatWallDay(next.start)}` : "");
+  const following = screen?.label ? fill(Locale.label("player.following"), { screen: screen.label }) : Locale.label("player.followingThis");
+  const subtitle = following + (next ? " · " + fill(Locale.label("player.nextEvent"), { title: describeTarget(next.entry, ctx), time: `${formatWallTime(next.start)} ${formatWallDay(next.start)}` }) : "");
 
   if (!screen) {
-    return <Player name="FreePlay" items={[]} segmentKey="none" message={screensQuery.isFetching ? "Loading…" : "That screen isn't paired to this church."} onExit={onExit} />;
+    return <Player name="FreePlay" items={[]} segmentKey="none" message={screensQuery.isFetching ? Locale.label("common.loading") : Locale.label("screens.notFound")} onExit={onExit} />;
   }
 
   if (active) {
@@ -121,7 +123,7 @@ export const PresentScreenPage: React.FC = () => {
         fallbackItems={fallback?.items || []}
         segmentKey={segmentKey + (ready ? ":ready" : "")}
         subtitle={subtitle}
-        message={!ready ? "Loading…" : resolved.failed ? "Can't connect to load this event. Trying again…" : "Nothing to play for this schedule."}
+        message={!ready ? Locale.label("common.loading") : resolved.failed ? Locale.label("player.cantConnect") : Locale.label("player.nothingForEvent")}
         onDone={onDone}
         onExit={onExit}
       />
@@ -134,7 +136,7 @@ export const PresentScreenPage: React.FC = () => {
       items={fallback?.items || []}
       segmentKey="fallback"
       subtitle={subtitle}
-      message={group ? "Nothing scheduled and no default loop." : "This screen isn't paired to a calendar."}
+      message={group ? Locale.label("player.nothingScheduled") : Locale.label("player.noCalendar")}
       onExit={onExit}
     />
   );

@@ -1,5 +1,6 @@
 import { RRule } from "rrule";
 import { type ScheduleEntry } from "./interfaces";
+import { dateLocale, isEnglish } from "../i18n";
 
 export interface Occurrence {
   entry: ScheduleEntry;
@@ -37,13 +38,14 @@ export const nowWall = (timeZone: string, at = new Date()): Date => {
 };
 
 export const formatWallTime = (d: Date) => {
+  if (!isEnglish()) return d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const h = d.getUTCHours();
   return `${h % 12 || 12}:${pad(d.getUTCMinutes())} ${h < 12 ? "AM" : "PM"}`;
 };
 
-export const formatWallDay = (d: Date) => d.toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
+export const formatWallDay = (d: Date) => d.toLocaleDateString(dateLocale(), { weekday: "short", timeZone: "UTC" });
 
-export const formatWallDate = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const formatWallDate = (d: Date) => d.toLocaleDateString(dateLocale(), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export const expandEntry = (entry: ScheduleEntry, from: Date, to: Date, max = 500): Occurrence[] => {
   const start = parseWall(entry.start);
